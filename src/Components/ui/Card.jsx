@@ -2,6 +2,7 @@ import { play } from "cuelume";
 import { memo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import StarIcon from "./Icons/StarIcon";
+import MediaBadge from "./MediaBadge";
 
 const Card = ({ eachMovie, type = "all" }) => {
       const navigate = useNavigate();
@@ -21,7 +22,7 @@ const Card = ({ eachMovie, type = "all" }) => {
                   onMouseDown={() => (isDragging.current = false)}
                   onMouseMove={() => (isDragging.current = true)}
                   onMouseUp={() => setTimeout(() => (isDragging.current = false), 100)}
-                  className="media-card w-full min-w-0 h-full shrink-0 rounded-xl overflow-hidden"
+                  className="media-card relative w-full min-w-0 h-full shrink-0 rounded-xl overflow-hidden"
                   style={{
                         backgroundColor: "#0f0000",
                   }}
@@ -44,7 +45,7 @@ const Card = ({ eachMovie, type = "all" }) => {
                                                 <StarIcon /> <h1 className="text-xl">{eachMovie.vote_average.toFixed(1)}</h1>
                                           </span>
                                     )}
-                                    {eachMovie?.media_type && <span className="text-sm font-bold border border-yellow-300  px-4 py-1 rounded-full text-yellow-300">{eachMovie?.media_type?.toUpperCase()}</span>}
+                                    {eachMovie.media_type && <MediaBadge type={eachMovie.media_type} />}
                               </div>
                         )}
 

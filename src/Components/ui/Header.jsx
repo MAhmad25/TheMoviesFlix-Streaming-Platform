@@ -21,7 +21,8 @@ import {
       CarouselNext,
       CarouselPagination,
 } from "./carousel";
-import MediaActionButton from "./MediaActionButton";
+import MediaActionButton, { GlassIconButton } from "./MediaActionButton";
+import MediaBadge from "./MediaBadge";
 
 const HERO_LIMIT = 10;
 const PARALLAX_FACTOR = 1.8;
@@ -39,7 +40,6 @@ function toHeroSlide(item) {
             title,
             year,
             mediaType,
-            mediaLabel: mediaType === "tv" ? "TV Series" : "Movie",
             rating: item.vote_average,
             overview: item.overview || "",
             imageUrl,
@@ -151,7 +151,7 @@ const Header = () => {
                         <div className="relative w-full flex items-center justify-center gap-3 sm:gap-5 md:gap-6 px-2 sm:px-4">
                               <div className="hidden sm:block shrink-0 w-[14%] sm:w-[16%] md:w-[18%] h-[48vh] sm:h-[56vh] md:h-[64vh] max-h-[660px] rounded-2xl sm:rounded-3xl bg-white/[0.04] opacity-50 overflow-hidden" />
 
-                              <div className="w-[84%] sm:w-[76%] md:w-2/3 h-[52vh] sm:h-[60vh] md:h-[68vh] lg:h-[74vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl bg-white/[0.07] overflow-hidden flex flex-col justify-end p-6 sm:p-10 animate-pulse">
+                              <div className="w-[84%] sm:w-[76%] md:w-2/3 h-[52vh] sm:h-[60vh] md:h-[65vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl bg-white/[0.07] overflow-hidden flex flex-col justify-end p-6 sm:p-10 animate-pulse">
                                     <div className="flex flex-col gap-4 max-w-xl">
                                           <div className="h-6 w-32 rounded-full bg-white/10" />
                                           <div className="h-10 sm:h-14 w-3/4 rounded-xl bg-white/15" />
@@ -188,28 +188,12 @@ const Header = () => {
                         <CarouselPrev
                               position="none"
                               className="absolute left-2 sm:left-4 md:left-6 lg:left-8 top-1/2 -translate-y-1/2 z-30 pointer-events-auto"
-                              render={
-                                    <button
-                                          type="button"
-                                          aria-label="Previous slide"
-                                          className="size-10 sm:size-12 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center text-white/90 hover:text-white hover:bg-[#ff7949] active:scale-95 transition-colors cursor-pointer shadow-2xl"
-                                    >
-                                          <ChevronLeft className="size-5 sm:size-6" />
-                                    </button>
-                              }
+                              render={<GlassIconButton><ChevronLeft aria-hidden="true" /></GlassIconButton>}
                         />
                         <CarouselNext
                               position="none"
                               className="absolute right-2 sm:right-4 md:right-6 lg:right-8 top-1/2 -translate-y-1/2 z-30 pointer-events-auto"
-                              render={
-                                    <button
-                                          type="button"
-                                          aria-label="Next slide"
-                                          className="size-10 sm:size-12 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center text-white/90 hover:text-white hover:bg-[#ff7949] active:scale-95 transition-colors cursor-pointer shadow-2xl"
-                                    >
-                                          <ChevronRight className="size-5 sm:size-6" />
-                                    </button>
-                              }
+                              render={<GlassIconButton><ChevronRight aria-hidden="true" /></GlassIconButton>}
                         />
 
                         {/* Carousel Track with Centered Active Card & Borderless Peeking Neighbor Cards */}
@@ -229,7 +213,7 @@ const Header = () => {
                                                                   apiInstance?.scrollTo(index);
                                                             }
                                                       }}
-                                                      className="group/card relative w-full h-[52vh] sm:h-[60vh] md:h-[68vh] lg:h-[74vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer select-none shadow-2xl bg-[#140403]"
+                                                      className="group/card relative w-full h-[52vh] sm:h-[60vh] md:h-[65vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer select-none shadow-2xl bg-[#140403]"
                                                 >
                                                       {/* Parallax Backdrop Image */}
                                                       <div
@@ -282,14 +266,8 @@ const Header = () => {
                                                                               <span>{slide.year}</span>
                                                                         </>
                                                                   )}
-                                                                  {slide.mediaLabel && (
-                                                                        <>
-                                                                              <span className="text-white/40">·</span>
-                                                                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white/90">
-                                                                                    {slide.mediaLabel}
-                                                                              </span>
-                                                                        </>
-                                                                  )}
+                                                                  <span className="text-white/40">·</span>
+                                                                  <MediaBadge type={slide.mediaType} />
                                                             </div>
 
                                                             {/* Overview Synopsis */}

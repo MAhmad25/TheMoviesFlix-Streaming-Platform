@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { asyncTvLoader, removeTv } from "../../../store/actions/tvAction";
-import { Outlet, useNavigate, useParams } from "react-router-dom";
-import { MdClose } from "react-icons/md";
+import { Outlet, useParams } from "react-router-dom";
+import MediaActionButton, { DetailBackButton } from "../../ui/MediaActionButton";
 import Card from "../../ui/Card";
 import Review from "../../ui/Review";
 import DetailLoader, { DetailLoadError } from "../../ui/Loaders/DetailLoader";
@@ -22,7 +22,6 @@ const TvDetails = () => {
       }, []);
       const closeSeason = useCallback(() => setSeasonModalOpen(false), []);
       const dispatch = useDispatch();
-      const navigate = useNavigate();
       const info = useSelector((state) => state.tv.info);
       const firstSeason = info?.detail?.seasons?.find((season) => season.season_number > 0 && season.episode_count > 0) || info?.detail?.seasons?.find((season) => season.episode_count > 0);
       const firstSeasonIndex = info?.detail?.seasons?.findIndex((season) => season === firstSeason) ?? 0;
@@ -55,7 +54,7 @@ const TvDetails = () => {
                   {info ? (
                         <section className="w-full overflow-x-hidden bg-bottom [background-image:var(--bg-gradient)]">
                               <TVSeasonModal open={seasonModalOpen} onClose={closeSeason} season={selectedSeason} mediaId={id} title={info.detail.name || info.detail.original_name} seriesTrailer={info.videoLink} />
-                              <button type="button" onClick={() => navigate(-1)} aria-label="Go back" className="detail-close"><MdClose size="1.5rem" /></button>
+                              <DetailBackButton />
                               <section className="overflow-x-hidden relative overflow-hidden w-full min-h-screen">
                                     <DetailHero detail={info.detail} mediaType="tv">
                                           <MediaActions mediaId={id} mediaType="tv" title={info.detail.name || info.detail.original_name} showWatch={Boolean(firstSeason)} onWatch={() => openSeason(firstSeason)} season={firstSeason?.season_number ?? 1} />
@@ -150,9 +149,9 @@ const TvDetails = () => {
                                                       </div>
                                                       {info.recommendedTv.length > 12 && (
                                                             <div className="mt-3 flex justify-center">
-                                                                  <button type="button" onClick={() => setShowAllRecommendations((s) => !s)} className="glass-action">
+                                                                  <MediaActionButton onClick={() => setShowAllRecommendations((s) => !s)}>
                                                                         {showAllRecommendations ? "Show fewer" : `Show all ${info.recommendedTv.length}`}
-                                                                  </button>
+                                                                  </MediaActionButton>
                                                             </div>
                                                       )}
                                                 </div>

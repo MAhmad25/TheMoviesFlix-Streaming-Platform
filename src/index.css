@@ -1,15 +1,15 @@
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@config "../tailwind.config.js";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
       --bg-gradient: linear-gradient(#300b07, #300b07);
       --txt: #ff7949;
+      --glass-tint: #35100c;
       --bg-opac: linear-gradient(10deg, hsla(6, 74.5%, 10.8%, 1) 0%, hsla(6, 74.5%, 10.8%, 0.99) 5%, hsla(6, 74.5%, 10.8%, 0.98) 11%, hsla(6, 74.5%, 10.8%, 0.95) 16%, hsla(6, 74.5%, 10.8%, 0.91) 21%, hsla(6, 74.5%, 10.8%, 0.86) 26%, hsla(6, 74.5%, 10.8%, 0.8) 32%, hsla(6, 74.5%, 10.8%, 0.73) 37%, hsla(6, 74.5%, 10.8%, 0.65) 42%, hsla(6, 74.5%, 10.8%, 0.55) 47%, hsla(6, 74.5%, 10.8%, 0.45) 53%, hsla(6, 74.5%, 10.8%, 0.35) 58%, hsla(6, 74.5%, 10.8%, 0.27) 63%, hsla(6, 74.5%, 10.8%, 0.2) 68%, hsla(6, 74.5%, 10.8%, 0.14) 74%, hsla(6, 74.5%, 10.8%, 0.09) 79%, hsla(6, 74.5%, 10.8%, 0.05) 84%, hsla(6, 74.5%, 10.8%, 0.02) 89%, hsla(6, 74.5%, 10.8%, 0.01) 95%, hsla(6, 74.5%, 10.8%, 0) 100%);
-      --bg-nav: linear-gradient(0deg, hsla(6, 74.5%, 10.8%, 1) 0%, hsla(6, 74.5%, 10.8%, 0.75) 5%, hsla(6, 74.5%, 10.8%, 0.65) 11%, hsla(6, 74.5%, 10.8%, 0) 16%, hsla(6, 74.5%, 10.8%, 0) 21%, hsla(6, 74.5%, 10.8%, 0) 26%, hsla(6, 74.5%, 10.8%, 0) 32%, hsla(6, 74.5%, 10.8%, 0) 37%, hsla(6, 74.5%, 10.8%, 0) 42%, hsla(6, 74.5%, 10.8%, 0) 47%, hsla(6, 74.5%, 10.8%, 0) 53%, hsla(6, 74.5%, 10.8%, 0) 58%, hsla(6, 74.5%, 10.8%, 0) 63%, hsla(6, 74.5%, 10.8%, 0) 68%, hsla(6, 74.5%, 10.8%, 0) 74%, hsla(6, 74.5%, 10.8%, 0) 79%, hsla(6, 74.5%, 10.8%, 0) 84%, hsla(6, 74.5%, 10.8%, 0) 89%, hsla(6, 74.5%, 10.8%, 0) 95%, hsla(6, 74.5%, 10.8%, 0) 100%);
       --bg-header: linear-gradient(0deg, hsla(6, 74.5%, 10.8%, 1) 0%, hsla(6, 74.5%, 10.8%, 0.99) 5%, hsla(6, 74.5%, 10.8%, 0.98) 11%, hsla(6, 74.5%, 10.8%, 0.95) 16%, hsla(6, 74.5%, 10.8%, 0.91) 21%, hsla(6, 74.5%, 10.8%, 0.86) 26%, hsla(6, 74.5%, 10.8%, 0.8) 32%, hsla(6, 74.5%, 10.8%, 0.73) 37%, hsla(6, 74.5%, 10.8%, 0.65) 42%, hsla(6, 74.5%, 10.8%, 0.55) 47%, hsla(6, 74.5%, 10.8%, 0.5) 53%, hsla(6, 74.5%, 10.8%, 0.45) 58%, hsla(6, 74.5%, 10.8%, 0.35) 63%, hsla(6, 74.5%, 10.8%, 0.25) 68%, hsla(6, 74.5%, 10.8%, 0.2) 74%, hsla(6, 74.5%, 10.8%, 0.15) 79%, hsla(6, 74.5%, 10.8%, 0.05) 84%, hsla(6, 74.5%, 10.8%, 0.02) 89%, hsla(6, 74.5%, 10.8%, 0.01) 95%, hsla(6, 74.5%, 10.8%, 0) 100%);
 }
 @font-face {
@@ -50,6 +50,10 @@ body::-webkit-scrollbar {
 }
 
 @layer base {
+      button:enabled, [role="button"]:not([aria-disabled="true"]) {
+            cursor: pointer;
+      }
+
       :root {
             --background: oklch(64.71% 0.21732 36.839);
             --foreground: oklch(64.71% 0.21732 36.839);
@@ -405,45 +409,39 @@ body::-webkit-scrollbar {
       outline-offset: 3px;
 }
 
-.navigation-backdrop {
-      background-image: var(--bg-nav);
+.discover-nav {
+      bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
 }
 
-.bottom-navigation__label {
-      max-width: clamp(40px, calc(100vw - 264px), 72px);
+body:has(.download-overlay, .tv-season-backdrop.is-open, .trailer-overlay) .discover-nav {
+      display: none;
 }
 
-.bottom-navigation .bottom-navigation__tab-bar {
-      --lg-tab-width: 82px;
-      --lg-tab-height: 40px;
-      --lg-foreground: #ff7949;
-      --lg-muted: rgb(255 255 255 / 88%);
-      --lg-selection: rgb(255 121 73 / 22%);
-      --lg-lens: rgb(255 121 73 / 16%);
-      --lg-ring: #ffb196;
+.discover-search {
+      top: calc(1rem + env(safe-area-inset-top, 0px));
 }
 
-.bottom-navigation__tab-content {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      white-space: nowrap;
+.glass-close {
+      --glass-tint: #321614;
+      background: rgb(50 22 20 / 68%);
 }
 
-.bottom-navigation__tab-icon {
-      width: 17px;
-      height: 17px;
-      flex: 0 0 auto;
+.glass-close::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(ellipse 78% 50% at 32% 0%, rgb(255 241 224 / 38%), transparent 80%);
+      box-shadow: inset 0 1px 1px rgb(255 255 255 / 58%), inset 0 -1px 2px rgb(255 181 139 / 32%);
 }
 
-.bottom-navigation__tab-text {
-      font-size: 11px;
-      font-weight: 600;
+.trending-media-toggle [role="radio"] {
+      color: rgb(255 255 255 / 80%);
 }
 
-.bottom-navigation__tab-bar .lg-tab[aria-selected="true"] {
-      color: #ff7949;
+.trending-media-toggle:not([data-glass-traveling]) [aria-checked="true"] {
+      color: #240805;
 }
 
 .trending-genre-filters {
@@ -531,33 +529,6 @@ body::-webkit-scrollbar {
       margin-bottom: 12px;
 }
 
-.discover-search__results {
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-      scrollbar-color: rgb(255 121 73 / 70%) rgb(255 255 255 / 6%);
-      scrollbar-gutter: stable;
-}
-
-.discover-search__results::-webkit-scrollbar {
-      width: 4px;
-}
-
-.discover-search__results::-webkit-scrollbar-track {
-      border-radius: 999px;
-      background: rgb(255 255 255 / 6%);
-}
-
-.discover-search__results::-webkit-scrollbar-thumb {
-      border: 1px solid #220806;
-      border-radius: 999px;
-      background: rgb(255 121 73 / 70%);
-}
-
-.discover-search__results::-webkit-scrollbar-thumb:hover {
-      background: #ff7949;
-}
-
-
 .glass-page-heading {
       max-width: 100%;
       padding: 8px 16px;
@@ -625,15 +596,6 @@ body::-webkit-scrollbar {
       color: rgb(255 255 255 / 52%);
 }
 
-.glass-action {
-      min-height: 44px;
-      color: #fff;
-      --lg-glass: rgb(255 255 255 / 14%);
-      --lg-glass-active: rgb(255 255 255 / 24%);
-      --lg-edge: rgb(255 255 255 / 25%);
-      --lg-ring: var(--txt);
-}
-
 .coverflow-season-label {
       margin: 0 auto;
       pointer-events: none;
@@ -644,42 +606,6 @@ body::-webkit-scrollbar {
 
 .coverflow-season-label h3 {
       margin: 0;
-}
-
-.bottom-navigation-glass {
-      display: flex;
-      align-items: center;
-      width: fit-content;
-      min-width: 0;
-      height: auto;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      box-shadow: none;
-}
-
-.bottom-navigation-glass.bottom-navigation-glass--sticky {
-      position: fixed;
-      inset-inline: 0;
-      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-      z-index: 20;
-      margin-inline: auto;
-}
-
-.bottom-navigation {
-      height: 36px;
-      background: transparent;
-      color: #fefefe;
-}
-
-/* Keep a 44px tap target around the slimmer visible navigation buttons. */
-.bottom-navigation > button::before {
-      content: "";
-      position: absolute;
-      inset: -4px 0;
 }
 
 .detail-hero {
@@ -808,37 +734,15 @@ body::-webkit-scrollbar {
 }
 
 @media (max-width: 400px) {
-      .bottom-navigation__tab-text {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-      }
-
       .trending-container-heading {
             flex-wrap: nowrap;
             gap: 6px;
             justify-content: space-between;
       }
 
-      .trending-media-toggle {
-            flex: 0 0 auto;
-      }
-
-      .trending-media-toggle .glass-radio-group label {
-            padding-inline: 8px;
-            font-size: 11px;
-      }
-}
-
-@media (max-width: 359px) {
-      .bottom-navigation__label--search {
-            width: 0 !important;
-            margin-left: 0 !important;
-            opacity: 0 !important;
+      .trending-media-toggle [role="radio"] {
+            padding-inline: 9px;
+            font-size: 12px;
       }
 }
 
@@ -947,36 +851,6 @@ body::-webkit-scrollbar {
       font-size: 16px;
       line-height: 1.55;
       overflow-wrap: anywhere;
-}
-
-.detail-hero__synopsis .detail-hero__overview--clamped {
-      display: -webkit-box;
-      overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-}
-
-@media (max-width: 640px) {
-      .detail-hero__synopsis .detail-hero__overview--clamped {
-            -webkit-line-clamp: 4;
-      }
-}
-
-.detail-hero__expand {
-      min-height: 36px;
-      margin-top: 2px;
-      color: #ff956e;
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: underline;
-      text-decoration-color: rgb(255 149 110 / 65%);
-      text-underline-offset: 3px;
-}
-
-.detail-hero__expand:focus-visible {
-      border-radius: 3px;
-      outline: 2px solid #ff956e;
-      outline-offset: 3px;
 }
 
 .smooth-input,
@@ -1165,36 +1039,6 @@ body::-webkit-scrollbar {
       outline-offset: 3px;
 }
 
-.detail-close {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      z-index: 10;
-      display: grid;
-      place-items: center;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      --lg-glass: rgb(255 255 255 / 32%);
-      --lg-glass-active: rgb(255 255 255 / 48%);
-      --lg-edge: rgb(255 255 255 / 42%);
-      --lg-blur: 16px;
-}
-
-.detail-close.lg-button {
-      position: fixed;
-      top: 16px;
-      right: max(16px, env(safe-area-inset-right, 0px));
-      z-index: 10;
-      width: 48px;
-      height: 48px;
-}
-
-.detail-close:focus-visible {
-      outline: 2px solid var(--txt);
-      outline-offset: 3px;
-}
-
 .detail-reviews__header {
       display: flex;
       flex-wrap: wrap;
@@ -1204,55 +1048,12 @@ body::-webkit-scrollbar {
 }
 
 @media (min-width: 768px) {
-      .bottom-navigation-glass.bottom-navigation-glass--sticky {
-            bottom: 8px;
-      }
-
       .home-hero-content {
             padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
       }
 
       .detail-hero__tag {
             font-size: 15px;
-      }
-}
-
-@media (max-width: 1199px) {
-      .discover-search__input {
-            top: calc(env(safe-area-inset-top, 0px) + 12px);
-            bottom: auto;
-      }
-
-      .discover-search__results {
-            top: calc(env(safe-area-inset-top, 0px) + 70px);
-            bottom: auto;
-            max-height: min(360px, calc(100% - env(safe-area-inset-top, 0px) - 94px));
-      }
-}
-
-@media (max-width: 767px) {
-      .bottom-navigation .bottom-navigation__tab-bar {
-            --lg-tab-width: 70px;
-            --lg-tab-height: 38px;
-      }
-
-      .bottom-navigation__tab-text {
-            font-size: 10px;
-      }
-
-      .discover-search__input,
-      .discover-search__results {
-            left: 12px;
-            width: calc(100vw - 24px);
-            transform: none;
-      }
-}
-
-/* Icon-only bar on small phones: keep it compact and centered with side breathing room. */
-@media (max-width: 400px) {
-      .bottom-navigation .bottom-navigation__tab-bar {
-            --lg-tab-width: 50px;
-            --lg-tab-height: 38px;
       }
 }
 
@@ -1399,72 +1200,6 @@ body::-webkit-scrollbar {
       align-items: center;
       gap: 12px;
       margin-top: 16px;
-}
-
-.media-action-button {
-      display: inline-flex;
-      min-height: 48px;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      padding: 0.75rem 1.25rem;
-      border: 1px solid rgb(255 255 255 / 30%);
-      border-radius: 999px;
-      background: rgb(48 11 7 / 84%);
-      color: #fff;
-      font-family: Primary, sans-serif;
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.2;
-      text-decoration: none;
-      white-space: nowrap;
-      touch-action: manipulation;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
-      transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
-}
-
-.media-action-button__icon {
-      display: inline-flex;
-      width: 20px;
-      height: 20px;
-      flex: 0 0 20px;
-      align-items: center;
-      justify-content: center;
-      overflow: visible;
-}
-
-.media-action-button:hover:not(:disabled) {
-      transform: translateY(-1px);
-      border-color: #ff7949;
-      background: #4c120b;
-      box-shadow: 0 10px 28px rgb(0 0 0 / 30%);
-}
-
-.media-action-button--primary {
-      border-color: #ff7949;
-      background: #ff7949;
-      color: #300b07;
-}
-
-.media-action-button--primary:hover:not(:disabled) {
-      border-color: #ffb196;
-      background: #ffb196;
-}
-
-.media-action-button:focus-visible {
-      outline: 2px solid #ffb196;
-      outline-offset: 4px;
-}
-
-.media-action-button:active:not(:disabled) {
-      scale: 0.97;
-      transition-duration: 120ms;
-}
-
-.media-action-button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
 }
 
 .download-overlay {
@@ -1718,11 +1453,6 @@ body::-webkit-scrollbar {
       }
 
       .media-actions > .media-action-button {
-            display: flex;
-            width: 100%;
-      }
-
-      .media-actions > .media-action-button {
             width: 100%;
             min-width: 0;
             padding-inline: 8px;
@@ -1813,26 +1543,13 @@ body::-webkit-scrollbar {
       pointer-events: none;
 }
 
-.tv-season-dialog__close,
-.trailer-overlay__close {
+.overlay-close {
       position: absolute;
       z-index: 5;
-      inset-block-start: 12px;
-      inset-inline-end: 12px;
-      display: inline-flex;
-      width: 44px;
-      height: 44px;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid rgb(255 255 255 / 26%);
-      border-radius: 999px;
-      background: #300b07;
-      color: #fff;
-      cursor: pointer;
+      inset-block-start: max(16px, env(safe-area-inset-top));
+      inset-inline-end: max(16px, env(safe-area-inset-right));
 }
 
-.tv-season-dialog__close:focus-visible,
-.trailer-overlay__close:focus-visible,
 .tv-season-episode:focus-visible,
 .tv-season-show-all:focus-visible {
       outline: 2px solid var(--txt);
@@ -2114,11 +1831,6 @@ body::-webkit-scrollbar {
       background: rgb(12 4 3 / 96%);
 }
 
-.trailer-overlay__close {
-      inset-block-start: max(16px, env(safe-area-inset-top));
-      inset-inline-end: max(16px, env(safe-area-inset-right));
-}
-
 .trailer-player-shell {
       position: relative;
       width: min(100%, 1280px, calc((100dvh - 96px) * 16 / 9));
@@ -2268,7 +1980,6 @@ body::-webkit-scrollbar {
       }
 
       .sliced-hero__arrows button,
-      .media-action-button,
       .season-carousel__cta,
       .tv-season-backdrop {
             transition-duration: 0ms;

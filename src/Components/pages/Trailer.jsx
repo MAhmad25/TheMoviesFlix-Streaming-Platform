@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import useFullScreen from "../../hooks/useFullScreen";
-import { MdClose } from "react-icons/md";
+import { GlassCloseButton } from "../ui/MediaActionButton";
 import { getContentProperties, getRouteContext } from "../../analytics/events.js";
 import { captureEvent } from "../../analytics/posthog.js";
 
@@ -42,9 +42,7 @@ const Trailer = () => {
       };
       return (
             <section className="trailer-overlay fixed inset-0 z-[90] flex items-center justify-center p-4 md:p-8" aria-label={seasonNumber === undefined ? "Trailer player" : `Season ${seasonNumber} trailer player`}>
-                  <button type="button" onClick={() => navigate(-1)} aria-label="Close trailer" className="trailer-overlay__close">
-                        <MdClose size="1.5rem" />
-                  </button>
+                  <GlassCloseButton onClick={() => navigate(-1)} aria-label="Close trailer" className="overlay-close" />
                   <h1 className="sr-only">{seasonNumber === undefined ? "Trailer" : `Season ${seasonNumber} trailer`}</h1>
                   {video ? (
                         <div className="trailer-player-shell">

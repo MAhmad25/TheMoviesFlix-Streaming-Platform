@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../../utils/axios";
 import { completeHomeLoad } from "../../utils/initialLoad";
 import Slider from "./Slider";
-import AnimatedDropdown from "./DropDown";
+import { GlassTabs } from "../liquid-glass/glass-tabs";
 const TrendingContainer = () => {
       const [trendingMovie, setTrendingMovie] = useState([]);
       const [query, setQuery] = useState("movie");
@@ -27,15 +27,16 @@ const TrendingContainer = () => {
                         <span className="flex-1 hidden lg:inline border-dotted border-[1px] border-gray-400"></span>
                         <h1 className="sm:text-3xl text-nowrap text-[#fefefe] text-xl">Trending Now</h1>
                         <span className="flex-1 hidden lg:inline border-dotted border-[1px] border-gray-400"></span>
-                        <AnimatedDropdown
-                              items={[
-                                    { name: "Movies", value: "movie" },
-                                    { name: "TV Series", value: "tv" },
+                        <GlassTabs
+                              options={[
+                                    { label: "Movies", value: "movie" },
+                                    { label: "TV Series", value: "tv" },
                               ]}
                               value={query}
                               className="trending-media-toggle"
-                              label="Trending media type"
-                              onSelect={(value) => setQuery(value)}
+                              highlightClassName="bg-[#ff7949]"
+                              aria-label="Trending media type"
+                              onValueChange={setQuery}
                         />
                   </div>
                   <Slider trendingMovie={trendingMovie} />

@@ -1,7 +1,20 @@
-import GlassRadioGroup from "./glass-radio-group";
+import { ChevronDown } from "lucide-react";
+import { GlassMenu, GlassMenuContent, GlassMenuRadioGroup, GlassMenuRadioItem, GlassMenuTrigger } from "../liquid-glass/glass-menu";
 
-export default function AnimatedDropdown({ items, text = "tv", value, className, onSelect, label = "Choose a category" }) {
-      const defaultValue = items.find((item) => item.name === text || item.value === text)?.value ?? items[0]?.value;
-
-      return <GlassRadioGroup options={items.map((item) => ({ label: item.name, value: item.value }))} value={value} defaultValue={defaultValue} onValueChange={onSelect} label={label} className={className} />;
+export default function AnimatedDropdown({ items, value, onSelect, label }) {
+      const current = items.find((item) => item.value === value);
+      return (
+            <GlassMenu>
+                  <GlassMenuTrigger aria-label={`${label}: ${current?.name}`}>
+                        {current?.name} <ChevronDown aria-hidden="true" />
+                  </GlassMenuTrigger>
+                  <GlassMenuContent align="start" className="z-[60] font-primary" data-lenis-prevent>
+                        <GlassMenuRadioGroup value={value} onValueChange={onSelect} aria-label={label}>
+                              {items.map((item) => (
+                                    <GlassMenuRadioItem key={item.value} value={item.value} closeOnSelect>{item.name}</GlassMenuRadioItem>
+                              ))}
+                        </GlassMenuRadioGroup>
+                  </GlassMenuContent>
+            </GlassMenu>
+      );
 }

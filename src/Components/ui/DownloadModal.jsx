@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "radix-ui";
-import { ArrowLeft, Download, DownloadCloud, ExternalLink, MonitorPlay, RotateCw, X } from "lucide-react";
-import MetalActionButton from "./MediaActionButton";
+import { ArrowLeft, Download, DownloadCloud, ExternalLink, MonitorPlay, RotateCw } from "lucide-react";
+import MediaActionButton, { GlassCloseButton } from "./MediaActionButton";
 
 const VIDVAULT_ORIGIN = "https://vidvault.to";
 
@@ -35,7 +35,7 @@ export default function DownloadModal({ mediaId, mediaType = "movie", title, sea
       return (
             <Dialog.Root open={open} onOpenChange={changeOpen}>
                   <Dialog.Trigger asChild>
-                        <MetalActionButton label="Download" icon={Download} activeIcon={DownloadCloud} />
+                        <MediaActionButton label="Download" icon={Download} activeIcon={DownloadCloud} />
                   </Dialog.Trigger>
                   <Dialog.Portal>
                         <Dialog.Overlay className="download-overlay" />
@@ -45,8 +45,8 @@ export default function DownloadModal({ mediaId, mediaType = "movie", title, sea
                                           <Dialog.Title className="download-modal__title">Download{showWebView ? " on VidVault" : ""}</Dialog.Title>
                                           <Dialog.Description className="download-modal__description">{title || "Your selected title"}{episodeLabel}</Dialog.Description>
                                     </div>
-                                    <Dialog.Close className="download-icon-button" aria-label="Close download modal">
-                                          <X size={20} aria-hidden="true" />
+                                    <Dialog.Close asChild>
+                                          <GlassCloseButton aria-label="Close download modal" />
                                     </Dialog.Close>
                               </header>
 
@@ -105,7 +105,7 @@ export default function DownloadModal({ mediaId, mediaType = "movie", title, sea
 
                               <footer className="download-modal__footer">
                                     <span>Downloads provided by VidVault</span>
-                                    <Dialog.Close className="download-text-button">Close</Dialog.Close>
+                                    <Dialog.Close asChild><GlassCloseButton>Close</GlassCloseButton></Dialog.Close>
                               </footer>
                         </Dialog.Content>
                   </Dialog.Portal>

@@ -60,7 +60,7 @@ const TVPage = () => {
                               ]}
                               value={category}
                               label="TV series category"
-                              onSelect={(value) => setCategory(value)}
+                              onSelect={setCategory}
                         />
                   </div>
                   {loading ? <PageSkeleton /> : error ? (

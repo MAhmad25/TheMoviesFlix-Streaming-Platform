@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Rise } from "cube-motion/react";
-import { CalendarDays, Clapperboard, Clock3, SquarePlay, X } from "lucide-react";
+import { CalendarDays, Clapperboard, Clock3, SquarePlay } from "lucide-react";
 import api from "../../../utils/axios";
 import { pickYouTubeTrailer } from "../../../utils/tmdbVideos";
 import StarIcon from "../../ui/Icons/StarIcon";
 import MediaActions from "../../ui/MediaActions";
-import MediaActionButton from "../../ui/MediaActionButton";
+import MediaActionButton, { GlassCloseButton } from "../../ui/MediaActionButton";
 
 const EpisodeCard = ({ episode, active, onSelect }) => {
       const number = Number(episode.episode_number) || 0;
@@ -180,9 +180,7 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
                         className="tv-season-dialog"
                   >
                         <div className="fdg-gradient" aria-hidden="true" />
-                        <button type="button" aria-label="Close season details" onClick={onClose} className="tv-season-dialog__close">
-                              <X size={20} aria-hidden="true" />
-                        </button>
+                        <GlassCloseButton aria-label="Close season details" onClick={onClose} className="overlay-close" />
                         <div className="tv-season-dialog__scroll" data-lenis-prevent>
                               <div className="tv-season-summary">
                                     <img

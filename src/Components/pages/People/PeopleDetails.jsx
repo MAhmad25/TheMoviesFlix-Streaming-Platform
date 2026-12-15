@@ -1,14 +1,13 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { asyncPeopleLoader, removePeople } from "../../../store/actions/peopleAction";
-import { useNavigate, useParams } from "react-router-dom";
-import { MdOutlineHorizontalRule } from "react-icons/md";
-import { IoChevronBackOutline } from "react-icons/io5";
+import { useParams } from "react-router-dom";
+import ExpandableText from "../../ui/ExpandableText";
+import { DetailBackButton } from "../../ui/MediaActionButton";
 import { ViewCard, PeopleDetailSkeleton } from "../../ui/index";
 import { Carousel, CarouselContent, CarouselIndicator, CarouselItem, CarouselNavigation } from "../../ui/DetailCarousel";
 const PeopleDetails = () => {
       const dispatch = useDispatch();
-      const navigate = useNavigate();
       const info = useSelector((state) => state.people.info);
       document.title = info?.personDetail?.name || "Hang On ! Getting Details for The Requested Movie";
       const { id } = useParams();
@@ -20,9 +19,7 @@ const PeopleDetails = () => {
             <>
                   {info ? (
                         <section style={{ background: "radial-gradient(125% 125% at 50% 90%, #000000 20%,#300b07 50%)" }} className="w-full px-3 relative md:flex md:gap-6 min-h-dvh py-10 pb-36 sm:pb-44 text-white">
-                              <span onClick={() => navigate(-1)} className="absolute z-10 bg-white/30 backdrop-blur rounded-full p-2 top-5 left-5">
-                                    <IoChevronBackOutline size="1.5rem" color="black" />
-                              </span>
+                              <DetailBackButton />
                               {/*Top Div  Profile Pic and Personal Info  */}
                               <div className="w-full md:flex md:flex-col md:gap-10  md:py-5 md:w-2/5 md:shrink-0">
                                     <div className="w-full flex flex-col justify-center items-center">
@@ -69,15 +66,7 @@ const PeopleDetails = () => {
 
                               <div className="min-w-0 w-full md:flex-1 font-primary mt-5">
                                     {info.personDetail.biography && (
-                                          <>
-                                                <h1 className="text-2xl flex gap-2 items-center  text-format">
-                                                      <span className="inline-block">
-                                                            <MdOutlineHorizontalRule />
-                                                      </span>
-                                                      Biography:
-                                                </h1>
-                                                <p className="mt-4 md:text-lg md:px-2 leading-relaxed break-words">{info.personDetail.biography}</p>
-                                          </>
+                                          <ExpandableText title="Biography">{info.personDetail.biography}</ExpandableText>
                                     )}
                                     <div className="w-full relative px-2 mt-5">
                                           <h1 className="text-2xl text-format">Recent Projects:</h1>

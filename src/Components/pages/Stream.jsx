@@ -1,6 +1,6 @@
 import useFullScreen from "../../hooks/useFullScreen";
 import { useNavigate, useParams } from "react-router-dom";
-import { MdClose } from "react-icons/md";
+import { GlassCloseButton } from "../ui/MediaActionButton";
 import { getStreamUrl } from "../../utils/streamProvider";
 const Stream = ({ category }) => {
       useFullScreen();
@@ -16,11 +16,7 @@ const Stream = ({ category }) => {
                   }}
                   className="w-full fixed no-scroll inset-0 z-[90]  h-[92dvh] md:h-screen  flex justify-center items-center"
             >
-                  <span onClick={() => navigate(-1)} className="fixed cursor-pointer z-10 bg-white/30 backdrop-blur md:scale-110 rounded-full p-2 top-3 right-3">
-                        <div>
-                              <MdClose size="1.5rem" color="black" />
-                        </div>
-                  </span>
+                  <GlassCloseButton onClick={() => navigate(-1)} aria-label="Close player" className="overlay-close" />
                   <iframe
                         referrerPolicy="origin"
                         title="Stream Player"

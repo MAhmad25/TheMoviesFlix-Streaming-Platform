@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Dialog } from "radix-ui";
+import { Film, History, Search, Tv, Users } from "lucide-react";
+import { play } from "cuelume";
+import { GlassCloseButton, GlassIconButton } from "./MediaActionButton";
+import { GlassSearch } from "../liquid-glass/glass-search";
+import api from "../../utils/axios";
+import { groupSearchResults } from "../../utils/searchResults";
+import { clearRecentSearches, readRecentSearches, rememberSearch } from "../../utils/recentSearches";
+import { captureEvent } from "../../analytics/posthog.js";
+
+const layers = [
+      { value: "movie", label: "Movies", icon: <Film /> },
+      { value: "tv", label: "TV", icon: <Tv /> },
+      { value: "person", label: "People", icon: <Users /> },
+];
+
+function SearchPanel({ close }) {
+      const navigate = useNavigate();
+      const panel = useRef(null);
+      const [query, setQuery] = useState("");
+      const [layer, setLayer] = useState(null);
+      const [recent, setRecent] = useState(readRecentSearches);
+      const [results, setResults] = useState({});
+      const [status, setStatus] = useState("");
+      const [retry, setRetry] = useState(0);
+      const term = query.trim();
+
+      useEffect(() => {
+            setResults({});
+            if (!term) return;
+            const controller = new AbortController();
+            const { signal } = controller;
+            setStatus("loading");
+            const timer = window.setTimeout(async () => {
+                  try {
+                        const { data } = await api.get("/search/multi", { params: { query: term }, signal });
+                        if (signal.aborted) return;
+                        const matches = groupSearchResults(data.results, term);
+                        const count = Object.values(matches).reduce((total, group) => total + group.length, 0);
+                        setResults(matches);
+                        setRecent(rememberSearch(term));
+                        setStatus("");
+                        captureEvent("search_performed", {
+                              query_length: term.length,
+                              result_count: data.total_results ?? count,
+                              has_results: count > 0,
+                        });
+                  } catch {
+                        if (signal.aborted) return;
+                        setStatus("error");
+                        captureEvent("search_failed", { query_length: term.length });
+                  }
+            }, 220);
+            return () => {
+                  window.clearTimeout(timer);
+                  controller.abort();
+            };
+      }, [term, retry]);
+
+      const searchAgain = (text) => {
+            const input = panel.current.querySelector("input");
+            input.focus();
+            input.setRangeText(text, 0, input.value.length, "end");
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+
+      const openResult = (item, category) => {
+            play("press");
+            captureEvent("search_result_selected", {
+                  content_id: item.value,
+                  content_type: category.value,
+                  content_title: item.label,
+            });
+            close();
+            navigate(`/${category.value}/details/${item.value}`);
+      };
+
+      return (
+            <Dialog.Content
+                  ref={panel}
+                  aria-describedby={undefined}
+                  className="discover-search fixed inset-x-3 z-[101] mx-auto max-w-xl font-primary text-white outline-none"
+                  data-lenis-prevent
+            >
+                  <Dialog.Title className="sr-only">Search MoviesFlix</Dialog.Title>
+                  <div className="flex items-start gap-2">
+                        <GlassSearch
+                              label="Search movies, TV shows and people"
+                              placeholder="Movies, TV shows, people"
+                              className="min-w-0 flex-1 [&>[data-glass-host]]:bg-[#46160f]"
+                              material="tinted"
+                              arrive
+                              layersAfter={600}
+                              limit={8}
+                              onQueryChange={setQuery}
+                              onLayerChange={setLayer}
+                              onAction={openResult}
+                              layers={layers.map((category) => ({
+                                    ...category,
+                                    items: results[category.value]?.map(({ image, ...item }) => ({
+                                          ...item,
+                                          icon: <img alt="" src={image} className="h-9 w-7 rounded-md object-cover" />,
+                                    })),
+                              }))}
+                              empty={!term ? "Start typing to search" : status === "loading" ? "Searching…" : status === "error" ? (
+                                    <>Couldn’t load results. <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Retry</button></>
+                              ) : "No results found"}
+                        />
+                        <Dialog.Close asChild>
+                              <GlassCloseButton aria-label="Close search" className="relative z-30" />
+                        </Dialog.Close>
+                  </div>
+                  {!query && !layer && recent.length > 0 && (
+                        <div className="mt-3 rounded-3xl border border-white/15 bg-[#260b08]/95 p-3">
+                              <div className="flex items-center justify-between px-2 text-sm">
+                                    <h3>Recent searches</h3>
+                                    <button type="button" className="p-2 text-[#ffb196]" onClick={() => { clearRecentSearches(); setRecent([]); }}>Clear</button>
+                              </div>
+                              {recent.map((text) => (
+                                    <button type="button" key={text} onClick={() => searchAgain(text)} className="flex w-full items-center gap-3 rounded-xl p-2.5 text-sm text-white/80 hover:bg-white/10">
+                                          <History aria-hidden="true" size={16} />
+                                          <span className="truncate">{text}</span>
+                                    </button>
+                              ))}
+                        </div>
+                  )}
+            </Dialog.Content>
+      );
+}
+
+export default function DiscoverSearch() {
+      const [open, setOpen] = useState(false);
+      return (
+            <Dialog.Root open={open} onOpenChange={setOpen}>
+                  <Dialog.Trigger asChild>
+                        <GlassIconButton aria-label="Search">
+                              <Search aria-hidden="true" />
+                        </GlassIconButton>
+                  </Dialog.Trigger>
+                  <Dialog.Portal>
+                        <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />
+                        <SearchPanel close={() => setOpen(false)} />
+                  </Dialog.Portal>
+            </Dialog.Root>
+      );
+}

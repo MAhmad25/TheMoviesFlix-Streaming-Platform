@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { asyncMovieLoader, removeMovie } from "../../../store/actions/movieAction";
-import { Outlet, useNavigate, useParams } from "react-router-dom";
-import { MdClose } from "react-icons/md";
+import { Outlet, useParams } from "react-router-dom";
+import MediaActionButton, { DetailBackButton } from "../../ui/MediaActionButton";
 import MediaActions from "../../ui/MediaActions";
 import DetailHero from "../../ui/DetailHero";
 import Card from "../../ui/Card";
@@ -12,7 +12,6 @@ import { Carousel, CarouselContent, CarouselIndicator, CarouselItem, CarouselNav
 import DetailLoader, { DetailLoadError } from "../../ui/Loaders/DetailLoader";
 const MovieDetails = () => {
       const dispatch = useDispatch();
-      const navigate = useNavigate();
 
       const info = useSelector((state) => state.movie.info);
       useEffect(() => {
@@ -43,7 +42,7 @@ const MovieDetails = () => {
             <>
                   {info ? (
                         <section className="w-full   [background-image:var(--bg-gradient)] relative overflow-x-hidden  bg-bottom ">
-                              <button type="button" onClick={() => navigate(-1)} aria-label="Go back" className="detail-close"><MdClose size="1.5rem" /></button>
+                              <DetailBackButton />
                               <section className="overflow-x-hidden relative overflow-hidden w-full min-h-screen ">
                                     <DetailHero detail={info.detail} mediaType="movie">
                                           <MediaActions mediaId={id} title={info.detail.title || info.detail.original_title} watchTo="watch" />
@@ -111,9 +110,9 @@ const MovieDetails = () => {
                                                       </div>
                                                       {info.recommendedMovies.length > 12 && (
                                                             <div className="mt-3 flex justify-center">
-                                                                  <button type="button" onClick={() => setShowAllRecommendations((s) => !s)} className="glass-action">
+                                                                  <MediaActionButton onClick={() => setShowAllRecommendations((s) => !s)}>
                                                                         {showAllRecommendations ? "Show fewer" : `Show all ${info.recommendedMovies.length}`}
-                                                                  </button>
+                                                                  </MediaActionButton>
                                                             </div>
                                                       )}
                                                 </div>

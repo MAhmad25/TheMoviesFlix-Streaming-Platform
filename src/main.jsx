@@ -7,7 +7,9 @@ import { store } from "./store/store.jsx";
 import AnalyticsTracker from "./analytics/AnalyticsTracker.jsx";
 import { initializeAnalytics } from "./analytics/posthog.js";
 import { dismissSplashWhenReady } from "./utils/initialLoad.js";
+import { setGlassTempo } from "./Components/liquid-glass/engine";
 
+setGlassTempo("quick");
 initializeAnalytics();
 
 createRoot(document.getElementById("root")).render(

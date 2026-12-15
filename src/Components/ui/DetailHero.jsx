@@ -1,4 +1,4 @@
-import { useState } from "react";
+import ExpandableText from "./ExpandableText";
 import StarIcon from "./Icons/StarIcon";
 
 const posterBase = "https://image.tmdb.org/t/p/w500";
@@ -15,7 +15,6 @@ export default function DetailHero({ detail, mediaType = "movie", children }) {
       const rating = Number(detail.vote_average) || 0;
       const releaseDate = isTV ? detail.first_air_date || detail.last_air_date : detail.release_date;
       const overview = detail.overview || "No overview is available for this title yet.";
-      const [showFullOverview, setShowFullOverview] = useState(false);
       const hasLongOverview = overview.length > 90;
 
       const metadata = [releaseDate?.slice(0, 4), isTV ? `${detail.number_of_seasons || 0} ${detail.number_of_seasons === 1 ? "season" : "seasons"}${detail.number_of_episodes ? ` · ${detail.number_of_episodes} episodes` : ""}` : runtime > 0 ? `${Math.floor(runtime / 60)}h ${runtime % 60}m` : null].filter(Boolean);
@@ -58,14 +57,11 @@ export default function DetailHero({ detail, mediaType = "movie", children }) {
                               </div>
                         </div>
 
-                        <div className="detail-hero__synopsis">
-                              <p className={showFullOverview ? "" : "detail-hero__overview--clamped"}>{overview}</p>
-                              {hasLongOverview && (
-                                    <button type="button" className="detail-hero__expand" aria-expanded={showFullOverview} onClick={() => setShowFullOverview((current) => !current)}>
-                                          {showFullOverview ? "Show less" : "Read more"}
-                                    </button>
-                              )}
-                        </div>
+                        {hasLongOverview ? (
+                              <ExpandableText title="Overview">{overview}</ExpandableText>
+                        ) : (
+                              <div className="detail-hero__synopsis"><p>{overview}</p></div>
+                        )}
                   </div>
 
                   {children}
