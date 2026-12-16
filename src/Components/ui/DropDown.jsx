@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { UpIcon } from "../icons";
 import { GlassMenu, GlassMenuContent, GlassMenuRadioGroup, GlassMenuRadioItem, GlassMenuTrigger } from "../liquid-glass/glass-menu";
 
 export default function AnimatedDropdown({ items, value, onSelect, label }) {
@@ -6,9 +6,9 @@ export default function AnimatedDropdown({ items, value, onSelect, label }) {
       return (
             <GlassMenu>
                   <GlassMenuTrigger aria-label={`${label}: ${current?.name}`}>
-                        {current?.name} <ChevronDown aria-hidden="true" />
+                        {current?.name} <UpIcon className="rotate-180" />
                   </GlassMenuTrigger>
-                  <GlassMenuContent align="start" className="z-[60] font-primary" data-lenis-prevent>
+                  <GlassMenuContent align="start" className="z-[60] font-primary">
                         <GlassMenuRadioGroup value={value} onValueChange={onSelect} aria-label={label}>
                               {items.map((item) => (
                                     <GlassMenuRadioItem key={item.value} value={item.value} closeOnSelect>{item.name}</GlassMenuRadioItem>

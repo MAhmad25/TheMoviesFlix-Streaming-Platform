@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { motion, type Transition } from "motion/react";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { BackIcon, NextIcon, PlayIcon } from "../icons";
 import { cn } from "@/lib/utils";
+import { artworkProps } from "@/utils/artwork";
 
 export interface PerspectiveCarouselItem {
       src: string;
@@ -124,7 +125,7 @@ export function PerspectiveCarousel({ items, activeIndex, defaultActiveIndex = 0
                                                                   }
                                                             }}
                                                       >
-                                                            <img src={item.src} alt={item.alt ?? item.title} draggable={false} className={cn("h-full w-full select-none object-cover transition-transform duration-500 group-hover:scale-105", imageClassName)} />
+                                                            <img {...artworkProps} src={item.src} alt={item.alt ?? item.title} draggable={false} className={cn("h-full w-full select-none object-cover transition-transform duration-500 group-hover:scale-105", imageClassName)} />
 
                                                             {/* Top Season Badges */}
                                                             <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-10 pointer-events-none">
@@ -142,7 +143,7 @@ export function PerspectiveCarousel({ items, activeIndex, defaultActiveIndex = 0
                                                                   {/* Explicit Call-To-Action Button for user clarity */}
                                                                   {isActive ? (
                                                                         <div className="mt-3 flex items-center justify-center gap-2 w-full py-2 px-3 rounded-full bg-[#ff7949] hover:bg-[#ff956e] text-[#1c0705] font-bold text-xs sm:text-sm shadow-md transition-transform group-hover:scale-[1.02] active:scale-95">
-                                                                              <Play className="size-3.5 fill-current" />
+                                                                              <PlayIcon className="size-4" />
                                                                               <span>View Episodes</span>
                                                                         </div>
                                                                   ) : (
@@ -161,7 +162,7 @@ export function PerspectiveCarousel({ items, activeIndex, defaultActiveIndex = 0
                   {showControls && (
                         <div className={cn("absolute inset-x-4 bottom-2 z-20 mx-auto flex w-fit items-center justify-center gap-3 rounded-full border border-white/15 bg-[#140605]/85 px-3 py-1.5 text-white shadow-xl backdrop-blur-md", controlsClassName)}>
                               <button type="button" aria-label="Show previous slide" disabled={isPreviousDisabled} className="inline-flex size-7 items-center justify-center rounded-full transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer" onClick={() => selectSlide(currentIndex - 1)}>
-                                    <ChevronLeft className="size-4" />
+                                    <BackIcon className="size-6" />
                               </button>
 
                               {showDots && (
@@ -173,7 +174,7 @@ export function PerspectiveCarousel({ items, activeIndex, defaultActiveIndex = 0
                               )}
 
                               <button type="button" aria-label="Show next slide" disabled={isNextDisabled} className="inline-flex size-7 items-center justify-center rounded-full transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer" onClick={() => selectSlide(currentIndex + 1)}>
-                                    <ChevronRight className="size-4" />
+                                    <NextIcon className="size-6" />
                               </button>
                         </div>
                   )}

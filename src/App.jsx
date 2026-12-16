@@ -1,6 +1,6 @@
 import { useEffect } from "react";
+import { StarDefinition } from "./Components/icons";
 import RouterHandler from "../src/routes/RouterHandler";
-import { ReactLenis } from "lenis/react";
 import { markAppMounted } from "./utils/initialLoad";
 
 const App = () => {
@@ -10,7 +10,7 @@ const App = () => {
 
       return (
             <section className="bg-[#300b07]">
-                  <ReactLenis root />
+                  <StarDefinition />
                   <RouterHandler />
             </section>
       );

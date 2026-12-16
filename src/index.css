@@ -413,6 +413,28 @@ body::-webkit-scrollbar {
       bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
 }
 
+.discover-nav [role="tablist"] a svg {
+      color: #ffb196;
+}
+
+.discover-nav [role="tablist"]:not([data-glass-traveling]) [aria-current="page"] svg {
+      color: #300b07;
+}
+
+.media-action-button svg,
+.hero-media-action svg {
+      color: #ffb196;
+}
+
+.media-action-button.bg-\[\#ff7949\] svg,
+.hero-media-action.bg-\[\#ff7949\] svg {
+      color: #300b07;
+}
+
+[data-glass-item] svg {
+      color: #ffb196;
+}
+
 body:has(.download-overlay, .tv-season-backdrop.is-open, .trailer-overlay) .discover-nav {
       display: none;
 }

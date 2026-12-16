@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CirclePlay, Clapperboard, Play, SquarePlay, Star } from 'lucide-react';
+import { BackIcon, CirclePlayIcon, MovieIcon, NextIcon, PlayIcon, StarIcon, TrailerIcon } from '../icons';
 import { play } from 'cuelume';
 import gsap from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
@@ -792,7 +792,7 @@ export default function CurtainSlider({
         <div className="cs_meta" aria-label="Title information">
           {Number(activeSlide.rating) > 0 && (
             <span className="cs_meta__rating">
-              <Star size={15} fill="currentColor" aria-hidden="true" />
+              <StarIcon size={18} />
               <span>{Number(activeSlide.rating).toFixed(1)} / 10</span>
             </span>
           )}
@@ -808,8 +808,8 @@ export default function CurtainSlider({
                 to={activeSlide.watchTo}
                 onClick={() => play('press')}
                 label="Watch"
-                icon={Play}
-                activeIcon={CirclePlay}
+                icon={PlayIcon}
+                activeIcon={CirclePlayIcon}
                 primary
                 className="hero-media-action"
               />
@@ -820,8 +820,8 @@ export default function CurtainSlider({
                 to={activeSlide.trailerTo}
                 onClick={() => play('press')}
                 label="Trailer"
-                icon={Clapperboard}
-                activeIcon={SquarePlay}
+                icon={TrailerIcon}
+                activeIcon={MovieIcon}
                 className="hero-media-action"
               />
             )}
@@ -852,9 +852,7 @@ export default function CurtainSlider({
             onPointerUp={animateArrowPressUp}
             onPointerLeave={animateArrowPressLeave}
           >
-            <svg className="cs_arrow_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <BackIcon className="cs_arrow_icon" />
           </button>
           <button
             ref={nextBtnRef}
@@ -868,9 +866,7 @@ export default function CurtainSlider({
             onPointerUp={animateArrowPressUp}
             onPointerLeave={animateArrowPressLeave}
           >
-            <svg className="cs_arrow_icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M6 3L11 8L6 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <NextIcon className="cs_arrow_icon" />
           </button>
         </div>
       )}

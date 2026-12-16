@@ -44,6 +44,7 @@
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, createAccordionController } from '@ui-sdk/react/accordion'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
+import { AddIcon, CloseIcon, UpIcon } from '../icons'
 import { getGlassEngine, type GlassTempo } from './engine'
 import { GlassButton, type GlassButtonProps } from './glass-button'
 import { GlassLayer, lightGlass, useGlassTempo, type GlassOptics } from './glass-layer'
@@ -746,28 +747,14 @@ export function GlassAccordionTrigger({ children, className = '', ...rest }: Gla
           {...rest}
         >
           {children}
-          <svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="pointer-events-none mt-1 size-4 shrink-0 opacity-60 transition-transform duration-200 group-aria-expanded/trigger:rotate-180 motion-reduce:transition-none"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <UpIcon className="pointer-events-none mt-0.5 size-5 shrink-0 rotate-180 opacity-80 transition-transform duration-200 group-aria-expanded/trigger:rotate-0 motion-reduce:transition-none" />
         </AccordionTrigger>
       </AccordionHeader>
     )
   return (
     <AccordionHeader data-glass-accordion-heading="" className={HEADING}>
       <AccordionTrigger className={`${glass?.quick ? LABEL_QUICK : LABEL} ${className}`} {...rest}>
-        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none size-7 shrink-0">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M8 12h8M12 8v8" />
-        </svg>
+        <AddIcon className="pointer-events-none size-7 shrink-0" />
         {children}
       </AccordionTrigger>
     </AccordionHeader>
@@ -818,19 +805,13 @@ function Control({ children, className = '', shown, disabled, ...rest }: GlassAc
   )
 }
 
-const icon = (path: string) => (
-  <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none">
-    <path d={path} />
-  </svg>
-)
-
 /** Opens the item above the open one, without closing the card. Dimmed when there is none. */
 export function GlassAccordionPrevious({ children, onClick, ...rest }: GlassAccordionControlProps) {
   const steps = useContext(StepsContext)
   const to = steps?.next(-1)
   return (
     <Control aria-label="Previous" shown={!!steps?.open} disabled={!to} onClick={(event, details) => (steps?.step(-1), onClick?.(event, details))} {...rest}>
-      {children ?? icon('m18 15-6-6-6 6')}
+      {children ?? <UpIcon className="pointer-events-none" />}
     </Control>
   )
 }
@@ -841,7 +822,7 @@ export function GlassAccordionNext({ children, onClick, ...rest }: GlassAccordio
   const to = steps?.next(1)
   return (
     <Control aria-label="Next" shown={!!steps?.open} disabled={!to} onClick={(event, details) => (steps?.step(1), onClick?.(event, details))} {...rest}>
-      {children ?? icon('m6 9 6 6 6-6')}
+      {children ?? <UpIcon className="pointer-events-none rotate-180" />}
     </Control>
   )
 }
@@ -861,7 +842,7 @@ export function GlassAccordionClose({ children, onClick, ...rest }: GlassAccordi
       }}
       {...rest}
     >
-      {children ?? icon('M18 6 6 18M6 6l12 12')}
+      {children ?? <CloseIcon className="pointer-events-none" />}
     </Control>
   )
 }

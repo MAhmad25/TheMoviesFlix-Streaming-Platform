@@ -61,6 +61,7 @@ import {
 } from '@ui-sdk/react/menu'
 import { Children, useContext, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
+import { NextIcon, VerifiedIcon } from '../icons'
 import { GlassCard } from './glass-card'
 import type { GlassTempo } from './engine'
 import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, SURFACE_CARD, useGlassPopup } from './glass-popup'
@@ -92,8 +93,6 @@ const ROW =
   'relative flex h-10 cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 font-medium whitespace-nowrap outline-none select-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-current/10 [&_svg]:size-4 [&_svg]:shrink-0'
 /** The surface's own words: the menu's, and a submenu's. */
 const SURFACE = 'min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
-
-const icon = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 export function GlassMenu({ children, tempo, ...options }: GlassMenuProps) {
   const popup = useGlassPopup({ opening: 'grow', tempo })
@@ -151,9 +150,7 @@ export function GlassMenuCheckboxItem({ children, className = '', ...rest }: Gla
     <MenuCheckboxItem data-glass-item="" className={`${ROW} ${className}`} {...rest}>
       {children}
       <MenuItemIndicator className="ml-auto pl-4">
-        <svg {...icon} strokeWidth={2.4}>
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
+        <VerifiedIcon />
       </MenuItemIndicator>
     </MenuCheckboxItem>
   )
@@ -170,7 +167,7 @@ export function GlassMenuRadioItem({ children, className = '', ...rest }: GlassM
     <MenuRadioItem data-glass-item="" className={`${ROW} ${className}`} {...rest}>
       {children}
       <MenuItemIndicator className="ml-auto pl-4">
-        <span aria-hidden className="block size-2 rounded-full bg-current" />
+        <VerifiedIcon />
       </MenuItemIndicator>
     </MenuRadioItem>
   )
@@ -206,9 +203,7 @@ export function GlassMenuSubTrigger({ children, className = '', ...rest }: Glass
   return (
     <MenuSubTrigger data-glass-item="" className={`${ROW} data-[open]:bg-current/10 ${className}`} {...rest}>
       {children}
-      <svg {...icon} className="ml-auto opacity-50 rtl:-scale-x-100">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
+      <NextIcon className="ml-auto opacity-80 rtl:-scale-x-100" />
     </MenuSubTrigger>
   )
 }

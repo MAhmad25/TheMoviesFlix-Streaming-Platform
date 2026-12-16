@@ -11,7 +11,7 @@ export type GlassButtonProps = {
   /** Glass look. Default `clear`. */
   material?: GlassMaterial
   size?: GlassButtonSize
-  /** An icon element (e.g. a Hugeicons icon). */
+  /** An icon element. */
   icon?: ReactNode
   iconPosition?: 'start' | 'end'
   /** Clear glass: how much tint covers the backdrop (0–1). */

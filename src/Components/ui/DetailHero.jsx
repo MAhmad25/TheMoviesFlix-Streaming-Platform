@@ -1,5 +1,7 @@
 import ExpandableText from "./ExpandableText";
-import StarIcon from "./Icons/StarIcon";
+import { StarIcon } from "../icons";
+import { formatReleaseDate } from "../../utils/releaseDate";
+import { artworkProps } from "../../utils/artwork";
 
 const posterBase = "https://image.tmdb.org/t/p/w500";
 const backdropBase = "https://image.tmdb.org/t/p/w780";
@@ -13,18 +15,21 @@ export default function DetailHero({ detail, mediaType = "movie", children }) {
       const backdropSrc = backdropPath ? `${backdropBase}${backdropPath}` : "/noImage.jpg";
       const runtime = Number(detail.runtime);
       const rating = Number(detail.vote_average) || 0;
-      const releaseDate = isTV ? detail.first_air_date || detail.last_air_date : detail.release_date;
+      const releaseDate = isTV ? detail.first_air_date : detail.release_date;
+      const dateLabel = formatReleaseDate(releaseDate);
       const overview = detail.overview || "No overview is available for this title yet.";
       const hasLongOverview = overview.length > 90;
 
-      const metadata = [releaseDate?.slice(0, 4), isTV ? `${detail.number_of_seasons || 0} ${detail.number_of_seasons === 1 ? "season" : "seasons"}${detail.number_of_episodes ? ` · ${detail.number_of_episodes} episodes` : ""}` : runtime > 0 ? `${Math.floor(runtime / 60)}h ${runtime % 60}m` : null].filter(Boolean);
+      const duration = isTV
+            ? `${detail.number_of_seasons || 0} ${detail.number_of_seasons === 1 ? "season" : "seasons"}${detail.number_of_episodes ? ` · ${detail.number_of_episodes} episodes` : ""}`
+            : runtime > 0 ? `${Math.floor(runtime / 60)}h ${runtime % 60}m` : null;
 
       return (
             <header className="detail-hero">
                   <div className="detail-hero__artwork">
                         <picture>
                               <source media="(max-width: 640px)" srcSet={backdropSrc} />
-                              <img className="detail-hero__image" src={posterSrc} alt={posterPath ? `Poster for ${title}` : "No poster available"} width="500" height="750" decoding="async" />
+                              <img {...artworkProps} className="detail-hero__image" src={posterSrc} alt={posterPath ? `Poster for ${title}` : "No poster available"} width="500" height="750" />
                         </picture>
                   </div>
 
@@ -32,13 +37,15 @@ export default function DetailHero({ detail, mediaType = "movie", children }) {
                         <div className="detail-hero__headline">
                               <h1 className="detail-hero__title">{title}</h1>
                               {detail.tagline && <p className="detail-hero__tagline">{detail.tagline}</p>}
+                              {dateLabel && (
+                                    <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/70">
+                                          {isTV ? "First aired" : "Release date"}
+                                          <time className="font-semibold text-[#ffb196]" dateTime={releaseDate}>{dateLabel}</time>
+                                    </p>
+                              )}
 
                               <div className="detail-hero__tags" aria-label="Title information">
-                                    {metadata.map((item) => (
-                                          <span className="detail-hero__meta" key={item}>
-                                                {item}
-                                          </span>
-                                    ))}
+                                    {duration && <span className="detail-hero__meta">{duration}</span>}
                                     {detail.genres?.map((genre) => (
                                           <div className="detail-hero__meta" key={genre.id}>
                                                 {genre.name}

@@ -41,6 +41,7 @@
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, createCommandController } from '@ui-sdk/react/command'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 
+import { SearchIcon } from '../icons'
 import { getGlassEngine, stepSpring, type GlassTempo, type Spring } from './engine'
 import { GlassLayer, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 
@@ -50,7 +51,7 @@ export type GlassSearchItem = {
   /** The text shown, and what typing is matched against. */
   label: string
   /** A second, quieter line under the label. */
-  description?: string
+  description?: ReactNode
   /** Default: its layer's icon. */
   icon?: ReactNode
   /** More words typing matches. */
@@ -203,14 +204,6 @@ const fallback: Record<GlassMaterial, string> = {
     'border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
 }
-
-const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
-const Lens = () => (
-  <svg {...svg} className="size-[18px] shrink-0 opacity-60">
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
-  </svg>
-)
 
 // Letters compare without case or accents (ç = c, İ = i), so "sik" finds "Şikâyet".
 const fold = (text: string) =>
@@ -559,7 +552,7 @@ export function GlassSearch({
         <GlassLayer material={material} tint={tint} blur={blur} swell={false} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
         <div ref={clip} className="absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]">
           <div className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
-            <Lens />
+            <SearchIcon className="size-5 shrink-0 opacity-80" />
             {chosen && (
               <button
                 type="button"

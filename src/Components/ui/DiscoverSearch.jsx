@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog } from "radix-ui";
-import { Film, History, Search, Tv, Users } from "lucide-react";
+import { ClockIcon, MovieIcon, PeopleIcon, SearchIcon, StarIcon, TvIcon } from "../icons";
 import { play } from "cuelume";
-import { GlassCloseButton, GlassIconButton } from "./MediaActionButton";
+import { GlassCloseButton, IconButton } from "./MediaActionButton";
 import { GlassSearch } from "../liquid-glass/glass-search";
 import api from "../../utils/axios";
+import { artworkProps } from "../../utils/artwork";
 import { groupSearchResults } from "../../utils/searchResults";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "../../utils/recentSearches";
 import { captureEvent } from "../../analytics/posthog.js";
 
 const layers = [
-      { value: "movie", label: "Movies", icon: <Film /> },
-      { value: "tv", label: "TV", icon: <Tv /> },
-      { value: "person", label: "People", icon: <Users /> },
+      { value: "movie", label: "Movies", icon: <MovieIcon /> },
+      { value: "tv", label: "TV", icon: <TvIcon /> },
+      { value: "person", label: "People", icon: <PeopleIcon /> },
 ];
 
 function SearchPanel({ close }) {
@@ -82,7 +83,6 @@ function SearchPanel({ close }) {
                   ref={panel}
                   aria-describedby={undefined}
                   className="discover-search fixed inset-x-3 z-[101] mx-auto max-w-xl font-primary text-white outline-none"
-                  data-lenis-prevent
             >
                   <Dialog.Title className="sr-only">Search MoviesFlix</Dialog.Title>
                   <div className="flex items-start gap-2">
@@ -99,9 +99,14 @@ function SearchPanel({ close }) {
                               onAction={openResult}
                               layers={layers.map((category) => ({
                                     ...category,
-                                    items: results[category.value]?.map(({ image, ...item }) => ({
+                                    items: results[category.value]?.map(({ image, year, rating, ...item }) => ({
                                           ...item,
-                                          icon: <img alt="" src={image} className="h-9 w-7 rounded-md object-cover" />,
+                                          description: rating ? (
+                                                <span className="inline-flex items-center gap-1">
+                                                      {year && `${year} ·`} <StarIcon size={15} /> {rating}
+                                                </span>
+                                          ) : year,
+                                          icon: <img {...artworkProps} alt="" src={image} className="h-9 w-7 rounded-md object-cover" />,
                                     })),
                               }))}
                               empty={!term ? "Start typing to search" : status === "loading" ? "Searching…" : status === "error" ? (
@@ -120,7 +125,7 @@ function SearchPanel({ close }) {
                               </div>
                               {recent.map((text) => (
                                     <button type="button" key={text} onClick={() => searchAgain(text)} className="flex w-full items-center gap-3 rounded-xl p-2.5 text-sm text-white/80 hover:bg-white/10">
-                                          <History aria-hidden="true" size={16} />
+                                          <ClockIcon size={18} />
                                           <span className="truncate">{text}</span>
                                     </button>
                               ))}
@@ -135,9 +140,9 @@ export default function DiscoverSearch() {
       return (
             <Dialog.Root open={open} onOpenChange={setOpen}>
                   <Dialog.Trigger asChild>
-                        <GlassIconButton aria-label="Search">
-                              <Search aria-hidden="true" />
-                        </GlassIconButton>
+                        <IconButton aria-label="Search">
+                              <SearchIcon className="size-6" />
+                        </IconButton>
                   </Dialog.Trigger>
                   <Dialog.Portal>
                         <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />

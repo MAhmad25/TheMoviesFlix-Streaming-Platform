@@ -4,6 +4,7 @@ import { asyncPeopleLoader, removePeople } from "../../../store/actions/peopleAc
 import { useParams } from "react-router-dom";
 import ExpandableText from "../../ui/ExpandableText";
 import { DetailBackButton } from "../../ui/MediaActionButton";
+import { artworkProps } from "../../../utils/artwork";
 import { ViewCard, PeopleDetailSkeleton } from "../../ui/index";
 import { Carousel, CarouselContent, CarouselIndicator, CarouselItem, CarouselNavigation } from "../../ui/DetailCarousel";
 const PeopleDetails = () => {
@@ -24,7 +25,7 @@ const PeopleDetails = () => {
                               <div className="w-full md:flex md:flex-col md:gap-10  md:py-5 md:w-2/5 md:shrink-0">
                                     <div className="w-full flex flex-col justify-center items-center">
                                           <div className="w-32 md:w-52 md:h-56 h-36 overflow-hidden rounded-2xl">
-                                                <img className="w-full h-full object-cover" src={info.personDetail.profile_path ? `https://image.tmdb.org/t/p/original${info.personDetail.profile_path}` : `/noImage.jpg`} alt="Profile Pic" />
+                                                <img {...artworkProps} className="w-full h-full object-cover" src={info.personDetail.profile_path ? `https://image.tmdb.org/t/p/original${info.personDetail.profile_path}` : `/noImage.jpg`} alt="Profile Pic" />
                                           </div>
                                           <h1 className="font-primary mt-2 md:text-2xl text-format">{info?.personDetail?.name}</h1>
                                           <h1 className="tracking-tight md:text-2xl mt-1 leading-none">⭐{info.personDetail.popularity && info.personDetail.popularity.toFixed(0)}</h1>

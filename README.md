@@ -74,6 +74,8 @@ cd MoviesFlixWeb
 npm install
 ```
 
+The install step fetches the free [beUI Glass icons](https://icons.beui.dev/) listed in `package.json`. If install scripts are disabled, run `npm run postinstall` once before starting Vite. The [beUI terms](https://icons.beui.dev/terms) restrict publishing the generated files, so Git ignores `src/Components/icons/glass/`. Use `npx beui-icons list glass --free` to check availability before adding an icon.
+
 3. Start the dev server
 
 ```bash

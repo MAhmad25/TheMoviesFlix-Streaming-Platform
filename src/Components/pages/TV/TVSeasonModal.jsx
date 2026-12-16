@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Rise } from "cube-motion/react";
-import { CalendarDays, Clapperboard, Clock3, SquarePlay } from "lucide-react";
+import { CalendarIcon, ClockIcon, MovieIcon, StarIcon, TrailerIcon } from "../../icons";
 import api from "../../../utils/axios";
 import { pickYouTubeTrailer } from "../../../utils/tmdbVideos";
-import StarIcon from "../../ui/Icons/StarIcon";
+import { artworkProps } from "../../../utils/artwork";
 import MediaActions from "../../ui/MediaActions";
 import MediaActionButton, { GlassCloseButton } from "../../ui/MediaActionButton";
 
@@ -28,7 +28,7 @@ const EpisodeCard = ({ episode, active, onSelect }) => {
                               src={episode.still_path ? `https://image.tmdb.org/t/p/w300${episode.still_path}` : "/noImage.jpg"}
                               alt=""
                               loading="lazy"
-                              decoding="async"
+                              {...artworkProps}
                               sizes="(max-width: 640px) 80vw, 330px"
                         />
                         <span className="tv-season-episode__number">E{String(number).padStart(2, "0")}</span>
@@ -36,9 +36,9 @@ const EpisodeCard = ({ episode, active, onSelect }) => {
                   <span className="tv-season-episode__body">
                         <strong>{episode.name || `Episode ${number}`}</strong>
                         <span className="tv-season-episode__meta">
-                              <span><CalendarDays aria-hidden="true" size={13} />{date}</span>
-                              {runtime > 0 && <span><Clock3 aria-hidden="true" size={13} />{runtime} min</span>}
-                              {Number(episode.vote_average) > 0 && <span><StarIcon />{Number(episode.vote_average).toFixed(1)}</span>}
+                              <span><CalendarIcon size={15} />{date}</span>
+                              {runtime > 0 && <span><ClockIcon size={15} />{runtime} min</span>}
+                              {Number(episode.vote_average) > 0 && <span><StarIcon size={16} />{Number(episode.vote_average).toFixed(1)}</span>}
                         </span>
                         {episode.overview && <span className="tv-season-episode__overview">{episode.overview}</span>}
                         {episode.guest_stars?.length > 0 && (
@@ -174,21 +174,20 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
                         role="dialog"
                         ref={dialogRef}
                         tabIndex={-1}
-                        data-lenis-prevent
                         aria-modal="true"
                         aria-label={`${season?.name || `Season ${seasonNumber}`} details`}
                         className="tv-season-dialog"
                   >
                         <div className="fdg-gradient" aria-hidden="true" />
                         <GlassCloseButton aria-label="Close season details" onClick={onClose} className="overlay-close" />
-                        <div className="tv-season-dialog__scroll" data-lenis-prevent>
+                        <div className="tv-season-dialog__scroll">
                               <div className="tv-season-summary">
                                     <img
                                           className="tv-season-summary__poster"
                                           src={posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : "/noImage.jpg"}
                                           alt={`${season?.name || `Season ${seasonNumber}`} poster`}
                                           loading="lazy"
-                                          decoding="async"
+                                          {...artworkProps}
                                     />
                                     <div className="tv-season-summary__content">
                                           <p className="tv-season-summary__label">{title || "Series"}</p>
@@ -197,7 +196,7 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
                                                 <span>{episodeCount} {episodeCount === 1 ? "episode" : "episodes"}</span>
                                                 {seasonDetails?.air_date && <span>{seasonDetails.air_date.slice(0, 4)}</span>}
                                                 {Number(seasonDetails?.vote_average || season?.vote_average) > 0 && (
-                                                      <span><StarIcon />{Number(seasonDetails?.vote_average || season?.vote_average).toFixed(1)} season rating</span>
+                                                      <span><StarIcon size={16} />{Number(seasonDetails?.vote_average || season?.vote_average).toFixed(1)} season rating</span>
                                                 )}
                                           </p>
                                           <p className="tv-season-summary__overview">{seasonDetails?.overview || season?.overview || "Season information is not available yet."}</p>
@@ -207,8 +206,8 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
                                                       to="trailer"
                                                       state={{ video: trailer, seasonNumber, trailerScope: seasonTrailer ? "season" : "series" }}
                                                       label={`Watch ${trailerLabel}`}
-                                                      icon={Clapperboard}
-                                                      activeIcon={SquarePlay}
+                                                      icon={TrailerIcon}
+                                                      activeIcon={MovieIcon}
                                                       className="tv-season-trailer-button"
                                                 />
                                           )}

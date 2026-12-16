@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef } from "react";
-import { Download, DownloadCloud } from "lucide-react";
+import { DownloadIcon } from "../icons";
 import { Header, CastLoader } from "../ui/index";
-import MediaActionButton from "../ui/MediaActionButton";
+import { HomeAction } from "../ui/MediaActionButton";
 import { expectHomeLoads } from "../../utils/initialLoad";
 const TrendingContainer = lazy(() => import("../ui/TrendingContainer"));
 const HomeSections = lazy(() => import("../ui/HomeSections"));
@@ -28,16 +28,15 @@ const Home = () => {
                                           <span className="hidden sm:inline">Fast, native </span>Android app · 110 MB
                                     </p>
                               </div>
-                              <MediaActionButton
-                                    as="a"
+                              <HomeAction
                                     href="https://github.com/MAhmad25/TheMoviesFlix-Streaming-Platform/releases/download/v1.1.0/MoviesFlix-v1.1.0.apk"
-                                    label="Download APK"
                                     aria-label="Download APK for MoviesFlix on Android"
-                                    icon={Download}
-                                    activeIcon={DownloadCloud}
+                                    icon={DownloadIcon}
                                     primary
-                                    className="max-sm:!px-3 max-sm:!text-sm"
-                              />
+                                    className="max-sm:px-3 max-sm:text-sm"
+                              >
+                                    Download APK
+                              </HomeAction>
                         </aside>
                         <Header />
                   </div>

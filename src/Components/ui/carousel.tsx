@@ -150,7 +150,7 @@ function Carousel({
 
   const reducedMotion = useReducedMotion();
 
-  const autoplayEnabled = !!autoplay;
+  const autoplayEnabled = !!autoplay && !reducedMotion;
   const autoScrollEnabled = !!autoScroll;
 
   const warnedMutualExclusive = React.useRef(false);
@@ -194,7 +194,7 @@ function Carousel({
         ),
       );
     }
-    if (autoplay) {
+    if (autoplay && !reducedMotion) {
       const opts = typeof autoplay === "object" ? autoplay : undefined;
       const { resumeAfter, ...emblaOpts } = opts ?? {};
       const autoResume = typeof resumeAfter === "number" && resumeAfter > 0;
@@ -445,8 +445,17 @@ function Carousel({
       emblaApi.on("autoplay:timerstopped", onTimerStopped);
       emblaApi.on("select", resetOnSelect);
       if (resumeAfter > 0) emblaApi.on("autoplay:interaction", onInteraction);
-      if (autoplayEnabled) autoplayPlugin.play();
+      const visibility = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          if (!autoplayPlugin.isPlaying()) autoplayPlugin.play();
+        } else {
+          clearResumeTimer();
+          autoplayPlugin.stop();
+        }
+      });
+      visibility.observe(emblaApi.rootNode());
       cleanupAutoplay = () => {
+        visibility.disconnect();
         emblaApi.off("autoplay:play", onPlay);
         emblaApi.off("autoplay:stop", onStop);
         emblaApi.off("autoplay:timerset", onTimerSet);
@@ -1110,7 +1119,7 @@ function CarouselAutoplayIndicator({
   }, []);
 
   const isHorizontal = orientation === "horizontal";
-  const fillValue = armed && isPlaying ? "100%" : "0%";
+  const fillValue = armed && isPlaying ? 1 : 0;
 
   return (
     <span
@@ -1119,18 +1128,13 @@ function CarouselAutoplayIndicator({
       data-orientation={orientation}
       data-playing={isPlaying || undefined}
       className={cn(
-        "absolute rounded-full",
-        isHorizontal ? "inset-y-0 inset-s-0" : "inset-x-0 top-0",
-        isHorizontal
-          ? "motion-safe:transition-[width]"
-          : "motion-safe:transition-[height]",
-        "motion-safe:ease-linear",
+        "absolute inset-0 rounded-full motion-safe:transition-transform motion-safe:ease-linear",
+        isHorizontal ? "origin-left rtl:origin-right" : "origin-top",
         light ? "bg-white" : "bg-primary",
       )}
       style={{
         transitionDuration: `${delay}ms`,
-        width: isHorizontal ? fillValue : undefined,
-        height: isHorizontal ? undefined : fillValue,
+        transform: isHorizontal ? `scaleX(${fillValue})` : `scaleY(${fillValue})`,
       }}
     />
   );

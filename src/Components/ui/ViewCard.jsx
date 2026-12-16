@@ -3,6 +3,7 @@ import { play } from "cuelume";
 import ImageLoader from "./Loaders/ImageLoader";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { artworkProps } from "../../utils/artwork";
 
 const ViewCard = ({ eachMovie, type = "movie" }) => {
       const [showSkeleton, setSkeleton] = useState(true);
@@ -13,7 +14,7 @@ const ViewCard = ({ eachMovie, type = "movie" }) => {
                               <AnimatePresence>{showSkeleton && <ImageLoader />} </AnimatePresence>
                               <motion.img
                                     loading="lazy"
-                                    decoding="async"
+                                    {...artworkProps}
                                     draggable={false}
                                     whileHover={{ scale: 1.1, transition: { ease: "circInOut" } }}
                                     onLoad={() => setSkeleton(false)}

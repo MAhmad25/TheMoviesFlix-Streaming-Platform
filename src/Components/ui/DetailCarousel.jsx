@@ -1,6 +1,6 @@
 import { Children, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BackIcon, NextIcon } from "../icons";
 import { cn } from "../../lib/utils";
 
 const CarouselContext = createContext(null);
@@ -124,10 +124,10 @@ function CarouselNavigation({ className }) {
       return (
             <div className={cn("pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-between px-1 sm:px-2", className)}>
                   <button type="button" aria-label="Previous slide" disabled={safeIndex <= 0} onClick={() => setIndex(Math.max(0, safeIndex - 1))} className={buttonClass}>
-                        <ChevronLeft size={18} />
+                        <BackIcon size={24} />
                   </button>
                   <button type="button" aria-label="Next slide" disabled={safeIndex >= maxIndex} onClick={() => setIndex(Math.min(maxIndex, safeIndex + 1))} className={buttonClass}>
-                        <ChevronRight size={18} />
+                        <NextIcon size={24} />
                   </button>
             </div>
       );

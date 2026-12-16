@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { play } from "cuelume";
 import CastLoader from "./Loaders/CastLoader";
 import { motion } from "motion/react";
+import { artworkProps } from "../../utils/artwork";
 
 const Exclude = ({ eachActor }) => {
       const [showSkeleton, setSkeleton] = useState(true);
@@ -20,7 +21,7 @@ const Exclude = ({ eachActor }) => {
                               )}
                               <img
                                     loading="lazy"
-                                    decoding="async"
+                                    {...artworkProps}
                                     draggable={false}
                                     onLoad={() => setSkeleton(false)}
                                     className={`h-full w-full object-cover ${showSkeleton ? "invisible" : "visible"}`}

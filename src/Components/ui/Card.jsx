@@ -1,34 +1,32 @@
 import { play } from "cuelume";
-import { memo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import StarIcon from "./Icons/StarIcon";
+import { memo } from "react";
+import { Link } from "react-router-dom";
+import { StarIcon } from "../icons";
 import MediaBadge from "./MediaBadge";
+import { artworkProps } from "../../utils/artwork";
 
 const Card = ({ eachMovie, type = "all" }) => {
-      const navigate = useNavigate();
-      const isDragging = useRef(false);
       const tmdbPath = eachMovie.poster_path || eachMovie.backdrop_path || eachMovie.profile_path || null;
       const displaySrc = tmdbPath ? `https://image.tmdb.org/t/p/w500${tmdbPath}` : "/noImage.jpg";
-      const handleClick = () => {
-            if (isDragging.current) return;
-            play("press");
-            navigate(`/${eachMovie.media_type || type}/details/${eachMovie.id}`);
-      };
 
       return (
-            <div
+            <Link
+                  to={`/${eachMovie.media_type || type}/details/${eachMovie.id}`}
+                  draggable={false}
                   onMouseEnter={() => play("whisper", { volume: 0.6 })}
-                  onClick={handleClick}
-                  onMouseDown={() => (isDragging.current = false)}
-                  onMouseMove={() => (isDragging.current = true)}
-                  onMouseUp={() => setTimeout(() => (isDragging.current = false), 100)}
-                  className="media-card relative w-full min-w-0 h-full shrink-0 rounded-xl overflow-hidden"
-                  style={{
-                        backgroundColor: "#0f0000",
-                  }}
+                  onClick={() => play("press")}
+                  className="media-card block w-full min-w-0 h-full shrink-0 rounded-xl overflow-hidden bg-[#0f0000] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#ffb196]"
             >
                   <section className="w-full relative overflow-hidden sm:h-56 md:h-72 h-40">
-                        <img loading="lazy" decoding="async" className={`w-full h-full object-cover pointer-events-none `} src={displaySrc} alt={eachMovie.name || eachMovie.title || eachMovie.original_title} />
+                        <img
+                              {...artworkProps}
+                              loading="lazy"
+                              className="w-full h-full object-cover pointer-events-none"
+                              sizes="auto, 50vw"
+                              srcSet={eachMovie.poster_path ? `https://image.tmdb.org/t/p/w185${tmdbPath} 185w, https://image.tmdb.org/t/p/w342${tmdbPath} 342w, ${displaySrc} 500w` : undefined}
+                              src={displaySrc}
+                              alt=""
+                        />
                         <div
                               className="absolute inset-x-0  bottom-0 h-16 pointer-events-none"
                               style={{
@@ -53,7 +51,7 @@ const Card = ({ eachMovie, type = "all" }) => {
                               {eachMovie.name || eachMovie.title || eachMovie.original_title}
                         </h3>
                   </div>
-            </div>
+            </Link>
       );
 };
 export default memo(Card);

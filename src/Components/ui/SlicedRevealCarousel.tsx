@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronLeft, ChevronRight, CirclePlay, Clapperboard, Play, SquarePlay, Star } from "lucide-react";
+import { BackIcon, CirclePlayIcon, MovieIcon, NextIcon, PlayIcon, StarIcon, TrailerIcon } from "../icons";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { play } from "cuelume";
@@ -104,8 +104,8 @@ export default function SlicedRevealCarousel({ slides = [] }) {
                                                 to={slide.watchTo}
                                                 onClick={() => play("press")}
                                                 label="Watch"
-                                                icon={Play}
-                                                activeIcon={CirclePlay}
+                                                icon={PlayIcon}
+                                                activeIcon={CirclePlayIcon}
                                                 primary
                                                 className="hero-media-action"
                                           />
@@ -114,15 +114,15 @@ export default function SlicedRevealCarousel({ slides = [] }) {
                                                 to={slide.trailerTo}
                                                 onClick={() => play("press")}
                                                 label="Trailer"
-                                                icon={Clapperboard}
-                                                activeIcon={SquarePlay}
+                                                icon={TrailerIcon}
+                                                activeIcon={MovieIcon}
                                                 className="hero-media-action"
                                           />
                                     </div>
                                     <div className="hero-meta-row" aria-label="Title information">
                                           {Number(slide.rating) > 0 && (
                                                 <span className="hero-meta__rating">
-                                                      <Star size={16} fill="currentColor" aria-hidden="true" />
+                                                      <StarIcon size={18} />
                                                       <span>{Number(slide.rating).toFixed(1)} / 10</span>
                                                 </span>
                                           )}
@@ -137,10 +137,10 @@ export default function SlicedRevealCarousel({ slides = [] }) {
                         <div className="sliced-hero__controls">
                               <div className="sliced-hero__arrows">
                                     <button type="button" aria-label="Previous featured title" onClick={() => paginate(-1)}>
-                                          <ChevronLeft size={18} aria-hidden="true" />
+                                          <BackIcon size={24} />
                                     </button>
                                     <button type="button" aria-label="Next featured title" onClick={() => paginate(1)}>
-                                          <ChevronRight size={18} aria-hidden="true" />
+                                          <NextIcon size={24} />
                                     </button>
                               </div>
                         </div>

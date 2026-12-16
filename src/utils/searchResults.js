@@ -8,7 +8,8 @@ export function groupSearchResults(results, term) {
             groups[item.media_type].push({
                   value: String(item.id),
                   label: item.name || item.title || item.original_name || item.original_title || "Untitled",
-                  description: [year, rating > 0 && `★ ${rating.toFixed(1)}`].filter(Boolean).join(" · "),
+                  year,
+                  rating: rating > 0 ? rating.toFixed(1) : "",
                   image: art ? `https://image.tmdb.org/t/p/w185${art}` : "/noImage.jpg",
                   // TMDB also matches translated titles and aliases.
                   keywords: [term],

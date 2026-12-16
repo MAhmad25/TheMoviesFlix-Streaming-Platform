@@ -12,10 +12,11 @@ test("search keeps translated titles and identical IDs in separate media groups"
       ], "Duna");
 
       assert.deepEqual(results.movie, [{
-            value: "7", label: "Dune", description: "2021 · ★ 7.8", image: "/noImage.jpg", keywords: ["Duna"],
+            value: "7", label: "Dune", year: "2021", rating: "7.8", image: "/noImage.jpg", keywords: ["Duna"],
       }]);
       assert.equal(results.tv[0].value, "7");
-      assert.equal(results.tv[0].description, "2000");
+      assert.equal(results.tv[0].year, "2000");
+      assert.equal(results.tv[0].rating, "");
       assert.equal(results.person[0].image, "https://image.tmdb.org/t/p/w185/jane.jpg");
       assert.equal(results.collection, undefined);
 });

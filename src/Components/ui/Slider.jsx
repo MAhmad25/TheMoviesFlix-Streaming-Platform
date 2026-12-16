@@ -1,32 +1,39 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useRef } from "react";
 import Card from "./Card";
 
-function Slider({ trendingMovie, type = "movie" }) {
-      const [width, setWidth] = useState(0);
-      const carousel = useRef(null);
+export default function Slider({ trendingMovie, type = "movie" }) {
+      const drag = useRef(null);
 
-      useEffect(() => {
-            const rail = carousel.current;
-            if (!rail) return;
-            const updateWidth = () => setWidth(Math.max(0, rail.scrollWidth - rail.clientWidth));
-            updateWidth();
-            const observer = new ResizeObserver(updateWidth);
-            observer.observe(rail);
-            return () => observer.disconnect();
-      }, [trendingMovie]);
+      // Touch and trackpads scroll natively. Capture a mouse drag only after it becomes a drag.
+      const startDrag = (event) => {
+            if (event.pointerType === "mouse" && event.button === 0) {
+                  drag.current = { x: event.clientX, left: event.currentTarget.scrollLeft };
+            }
+      };
+      const moveDrag = (event) => {
+            if (!drag.current || event.buttons !== 1 || event.pointerType !== "mouse") return;
+            const rail = event.currentTarget;
+            const delta = event.clientX - drag.current.x;
+            if (!rail.hasPointerCapture(event.pointerId)) {
+                  if (Math.abs(delta) < 5) return;
+                  rail.setPointerCapture(event.pointerId);
+            }
+            rail.scrollLeft = drag.current.left - delta;
+      };
 
       return (
-            <div className="w-full relative">
-                  <motion.div ref={carousel} drag="x" dragElastic={0.2} dragConstraints={{ right: 0, left: -width }} dragTransition={{ bounceDamping: 30 }} transition={{ duration: 0.1, ease: "easeInOut" }} className="flex  cursor-pointer active:cursor-grabbing gap-5">
-                        {trendingMovie?.map((eachMovie, index) => (
-                              <motion.div key={`${eachMovie.media_type || type}-${eachMovie.id ?? index}`} className="shrink-0 w-44 md:w-56">
-                                    <Card type={type} eachMovie={eachMovie} />
-                              </motion.div>
-                        ))}
-                  </motion.div>
+            <div
+                  className="-mx-5 flex gap-5 overflow-x-auto overscroll-x-contain px-5 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  onPointerDown={startDrag}
+                  onPointerMove={moveDrag}
+                  onPointerUp={() => (drag.current = null)}
+                  onPointerCancel={() => (drag.current = null)}
+            >
+                  {trendingMovie?.map((eachMovie, index) => (
+                        <div key={`${eachMovie.media_type || type}-${eachMovie.id ?? index}`} className="shrink-0 w-44 md:w-56">
+                              <Card type={type} eachMovie={eachMovie} />
+                        </div>
+                  ))}
             </div>
       );
 }
-
-export default Slider;

@@ -10,6 +10,8 @@ lerna-debug.log*
 .env
 
 node_modules
+# beUI components are generated locally on install.
+/src/Components/icons/glass/
 dist
 dist-ssr
 *.local

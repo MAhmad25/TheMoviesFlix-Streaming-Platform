@@ -1,20 +1,22 @@
 import { startTransition, useOptimistic } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Tabs } from "radix-ui";
-import { Film, House, Tv, Users } from "lucide-react";
+import { HomeIcon, MovieIcon, PeopleIcon, TvIcon } from "../icons";
 import { play } from "cuelume";
 import { GlassLens } from "../liquid-glass/glass-lens";
+import { useReducedMotion } from "./carousel-utils/use-reduced-motion";
 import DiscoverSearch from "./DiscoverSearch";
 
 const TABS = [
-      { to: "/", label: "Home", icon: House },
-      { to: "/trending", label: "Movies", icon: Film, detail: "/movie/" },
-      { to: "/tv", label: "TV Shows", icon: Tv, detail: "/tv/" },
-      { to: "/people", label: "People", icon: Users, detail: "/person/" },
+      { to: "/", label: "Home", icon: HomeIcon },
+      { to: "/trending", label: "Movies", icon: MovieIcon, detail: "/movie/" },
+      { to: "/tv", label: "TV Shows", icon: TvIcon, detail: "/tv/" },
+      { to: "/people", label: "People", icon: PeopleIcon, detail: "/person/" },
 ];
 
 export default function DiscoverNav() {
       const { pathname } = useLocation();
+      const reducedMotion = useReducedMotion();
       const current = TABS.find(({ to, detail }) => pathname === to || (detail && pathname.startsWith(detail)))?.to;
       const [active, selectTab] = useOptimistic(current);
       if (pathname.includes("/watch") || pathname.includes("/trailer")) return null;
@@ -26,9 +28,9 @@ export default function DiscoverNav() {
                         <Tabs.List
                               aria-label="Browse MoviesFlix"
                               data-glass-host=""
-                              className="group/tabs relative isolate flex items-center gap-1 rounded-full bg-[#260b08]/85 p-1 shadow-xl ring-1 ring-white/20 backdrop-blur-xl"
+                              className="group/tabs relative isolate flex items-center gap-1 rounded-full bg-[#260b08]/90 p-1 shadow-lg ring-1 ring-white/20 backdrop-blur-sm"
                         >
-                              <GlassLens value={active} />
+                              <GlassLens value={active} disabled={reducedMotion} />
                               {TABS.map(({ to, label, icon: Icon }) => (
                                     <Tabs.Trigger key={to} value={to} asChild>
                                           <Link
@@ -52,7 +54,7 @@ export default function DiscoverNav() {
                                                 {active === to && (
                                                       <span aria-hidden="true" data-glass-highlight="" className="absolute inset-0 rounded-full bg-[#ff7949] group-data-[glass-moving]/tabs:opacity-0" />
                                                 )}
-                                                <Icon aria-hidden="true" className="relative z-20 size-5" />
+                                                <Icon className="relative z-20 size-6" />
                                                 <span className="relative z-20 hidden sm:inline">{label}</span>
                                           </Link>
                                     </Tabs.Trigger>
