@@ -42,9 +42,20 @@ function toHeroSlide(item) {
       };
 }
 
+function ShowSlide({ title, index }) {
+      const { scrollTo } = useCarousel();
+      return (
+            <button
+                  type="button"
+                  aria-label={`Show ${title}`}
+                  onClick={() => scrollTo(index)}
+                  className="absolute inset-0 cursor-pointer rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+            />
+      );
+}
+
 const Header = () => {
       const [slides, setSlides] = useState([]);
-      const [apiInstance, setApiInstance] = useState(null);
 
       useEffect(() => {
             const controller = new AbortController();
@@ -100,7 +111,6 @@ const Header = () => {
                         align="center"
                         duration={18}
                         autoplay={AUTOPLAY}
-                        setApi={setApiInstance}
                         light
                         className="relative w-full"
                   >
@@ -117,7 +127,7 @@ const Header = () => {
                         />
 
                         {/* Carousel Track with Centered Active Card & Borderless Peeking Neighbor Cards */}
-                        <CarouselContent className="-ms-3 sm:-ms-5 md:-ms-6 py-2 will-change-transform">
+                        <CarouselContent className="-ms-3 sm:-ms-5 md:-ms-6 py-2">
                               {slides.map((slide, index) => {
                                     const isPriority = index === 0;
 
@@ -127,10 +137,7 @@ const Header = () => {
                                                 className="ps-3 sm:ps-5 md:ps-6 basis-[84%] sm:basis-[76%] md:basis-2/3 [contain:paint]"
                                           >
                                                 <div
-                                                      onClick={() => {
-                                                            if (apiInstance && index !== apiInstance.selectedSnap()) apiInstance.goTo(index);
-                                                      }}
-                                                      className="relative w-full h-[52vh] sm:h-[60vh] md:h-[65vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer select-none bg-[#140403]"
+                                                      className="relative w-full h-[52vh] sm:h-[60vh] md:h-[65vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl overflow-hidden select-none bg-[#140403]"
                                                 >
                                                       <img
                                                             {...artworkProps}
@@ -152,6 +159,8 @@ const Header = () => {
                                                             className="absolute inset-0 pointer-events-none bg-gradient-to-r from-black/75 via-transparent to-transparent"
                                                             aria-hidden="true"
                                                       />
+
+                                                      <ShowSlide title={slide.title} index={index} />
 
                                                       {/* Slide Content */}
                                                       <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-8 md:p-10 lg:p-12 flex flex-col items-start gap-3 sm:gap-4 max-w-3xl pointer-events-none">

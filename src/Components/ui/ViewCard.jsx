@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { play } from "cuelume";
 import ImageLoader from "./Loaders/ImageLoader";
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { artworkProps } from "../../utils/artwork";
 
 const ViewCard = ({ eachMovie, type = "movie" }) => {
@@ -12,7 +13,7 @@ const ViewCard = ({ eachMovie, type = "movie" }) => {
                   <div className="flex h-full w-full flex-col">
                         <div className="h-3/4 w-full overflow-hidden rounded-lg">
                               <AnimatePresence>{showSkeleton && <ImageLoader />} </AnimatePresence>
-                              <motion.img
+                              <m.img
                                     loading="lazy"
                                     {...artworkProps}
                                     draggable={false}

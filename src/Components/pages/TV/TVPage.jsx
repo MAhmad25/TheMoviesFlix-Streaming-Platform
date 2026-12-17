@@ -16,7 +16,11 @@ const TVPage = () => {
             if (!controller || controller.signal.aborted) return;
             try {
                   const { data } = await api.get(`tv/${category}?language=en-US&page=${page + 1}`, { signal: controller.signal });
-                  setTrendingTV((prevData) => [...prevData, ...data.results]);
+                  if (controller.signal.aborted) return;
+                  setTrendingTV((shows) => {
+                        const seen = new Set(shows.map((show) => show.id));
+                        return [...shows, ...data.results.filter((show) => !seen.has(show.id))];
+                  });
                   setPage((prev) => prev + 1);
                   setHasMore(data.page < data.total_pages);
             } catch (error) {
@@ -32,20 +36,17 @@ const TVPage = () => {
             setHasMore(true);
             setLoading(true);
             setError(false);
-            (async () => {
-                  try {
-                        const { data } = await api.get(`tv/${category}?language=en-US&page=1`, { signal: controller.signal });
-                        setTrendingTV(data.results);
-                        setHasMore(data.page < data.total_pages);
-                  } catch (error) {
-                        if (!controller.signal.aborted) {
-                              console.log(error);
-                              setError(true);
-                        }
-                  } finally {
-                        if (!controller.signal.aborted) setLoading(false);
-                  }
-            })();
+            api.get(`tv/${category}?language=en-US&page=1`, { signal: controller.signal }).then(({ data }) => {
+                  if (controller.signal.aborted) return;
+                  setTrendingTV(data.results);
+                  setHasMore(data.page < data.total_pages);
+                  setLoading(false);
+            }).catch((error) => {
+                  if (controller.signal.aborted) return;
+                  console.log(error);
+                  setError(true);
+                  setLoading(false);
+            });
             return () => controller.abort();
       }, [category]);
       return (
@@ -67,7 +68,7 @@ const TVPage = () => {
                         <p role="status" className="px-5 text-white">Couldn’t load TV series. Try another category.</p>
                   ) : trendingTV.length ? (
                         <InfiniteScroll key={category} hasMore={hasMore} next={loadMoreTV} loader={<CastLoader />} dataLength={trendingTV.length}>
-                              <div className="media-grid px-3 w-full gap-3 md:gap-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">{trendingTV.map((eachTV, index) => <Card type="tv" key={index} eachMovie={eachTV} />)}</div>
+                              <div className="media-grid px-3 w-full gap-3 md:gap-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">{trendingTV.map((eachTV) => <Card type="tv" key={eachTV.id} eachMovie={eachTV} />)}</div>
                         </InfiniteScroll>
                   ) : (
                         <p role="status" className="px-5 text-white">No TV series found in this category.</p>

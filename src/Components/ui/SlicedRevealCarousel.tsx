@@ -1,4 +1,5 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion, LazyMotion, domAnimation } from "motion/react";
+import * as m from "motion/react-m";
 import { BackIcon, CirclePlayIcon, MovieIcon, NextIcon, PlayIcon, StarIcon, TrailerIcon } from "../icons";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -71,27 +72,29 @@ export default function SlicedRevealCarousel({ slides = [] }) {
             >
                   <div className="home-hero-slide">
                         <div className="hero-artwork" aria-hidden="true">
-                              <AnimatePresence initial={false} custom={direction}>
-                                    <motion.div
-                                          key={slide.id}
-                                          className="sliced-hero__image-layer"
-                                          custom={direction}
-                                          initial={reducedMotion ? false : "enter"}
-                                          animate="center"
-                                          exit={reducedMotion ? undefined : "exit"}
-                                          aria-hidden="true"
-                                    >
-                                          {Array.from({ length: STRIP_COUNT }, (_, strip) => (
-                                                <motion.div
-                                                      key={strip}
-                                                      className="sliced-hero__strip"
-                                                      custom={direction}
-                                                      variants={stripVariants(strip)}
-                                                      style={imageStyle(strip)}
-                                                />
-                                          ))}
-                                    </motion.div>
-                              </AnimatePresence>
+                              <LazyMotion features={domAnimation}>
+                        <AnimatePresence initial={false} custom={direction}>
+                                          <m.div
+                                                key={slide.id}
+                                                className="sliced-hero__image-layer"
+                                                custom={direction}
+                                                initial={reducedMotion ? false : "enter"}
+                                                animate="center"
+                                                exit={reducedMotion ? undefined : "exit"}
+                                                aria-hidden="true"
+                                          >
+                                                {Array.from({ length: STRIP_COUNT }, (_, strip) => (
+                                                      <m.div
+                                                            key={strip}
+                                                            className="sliced-hero__strip"
+                                                            custom={direction}
+                                                            variants={stripVariants(strip)}
+                                                            style={imageStyle(strip)}
+                                                      />
+                                                ))}
+                                          </m.div>
+                                    </AnimatePresence>
+                  </LazyMotion>
                         </div>
 
                         <div className="home-hero-content px-4 text-white">

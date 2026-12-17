@@ -1,5 +1,6 @@
-import { Children, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { animate, useMotionValue, useReducedMotion, LazyMotion, domMax } from "motion/react";
+import * as m from "motion/react-m";
 import { BackIcon, NextIcon } from "../icons";
 import { cn } from "../../lib/utils";
 
@@ -16,18 +17,24 @@ function useCarousel() {
 
 function Carousel({ children, className }) {
       const [index, setIndex] = useState(0);
-      const [itemsCount, setItemsCount] = useState(0);
+      const [itemKeys, setItemKeys] = useState([]);
       const [itemsPerView, setItemsPerView] = useState(1);
 
+      const context = useMemo(() => ({
+            index, setIndex, itemKeys, setItemKeys, itemsCount: itemKeys.length, itemsPerView, setItemsPerView,
+      }), [index, itemKeys, itemsPerView]);
+
       return (
-            <CarouselContext.Provider value={{ index, setIndex, itemsCount, setItemsCount, itemsPerView, setItemsPerView }}>
-                  <div className={cn("relative", className)}>{children}</div>
-            </CarouselContext.Provider>
+            <LazyMotion features={domMax}>
+                  <CarouselContext.Provider value={context}>
+                        <div className={cn("relative", className)}>{children}</div>
+                  </CarouselContext.Provider>
+            </LazyMotion>
       );
 }
 
 function CarouselContent({ children, className }) {
-      const { index, setIndex, setItemsCount, itemsPerView, setItemsPerView } = useCarousel();
+      const { index, setIndex, setItemKeys, itemsPerView, setItemsPerView } = useCarousel();
       const viewportRef = useRef(null);
       const trackRef = useRef(null);
       const animationRef = useRef(null);
@@ -37,8 +44,8 @@ function CarouselContent({ children, className }) {
       const itemsCount = Children.count(children);
 
       useEffect(() => {
-            setItemsCount(itemsCount);
-      }, [itemsCount, setItemsCount]);
+            setItemKeys(Children.toArray(children).map((item) => item.key));
+      }, [children, setItemKeys]);
 
       useEffect(() => {
             const viewport = viewportRef.current;
@@ -95,7 +102,7 @@ function CarouselContent({ children, className }) {
 
       return (
             <div ref={viewportRef} className="overflow-hidden">
-                  <motion.div
+                  <m.div
                         ref={trackRef}
                         drag="x"
                         dragConstraints={{ left: dragLeft, right: dragRight }}
@@ -106,7 +113,7 @@ function CarouselContent({ children, className }) {
                         className={cn("flex cursor-grab items-stretch active:cursor-grabbing", className)}
                   >
                         {children}
-                  </motion.div>
+                  </m.div>
             </div>
       );
 }
@@ -134,7 +141,7 @@ function CarouselNavigation({ className }) {
 }
 
 function CarouselIndicator({ className }) {
-      const { index, setIndex, itemsCount, itemsPerView } = useCarousel();
+      const { index, setIndex, itemKeys, itemsCount, itemsPerView } = useCarousel();
       const maxIndex = Math.max(0, Math.ceil(itemsCount - itemsPerView - 0.0001));
       const safeIndex = Math.min(index, maxIndex);
 
@@ -142,9 +149,9 @@ function CarouselIndicator({ className }) {
 
       return (
             <div className={cn("relative z-10 mt-4 flex flex-wrap items-center justify-center gap-1.5", className)}>
-                  {Array.from({ length: maxIndex + 1 }, (_, i) => (
+                  {itemKeys.slice(0, maxIndex + 1).map((key, i) => (
                         <button
-                              key={i}
+                              key={key}
                               type="button"
                               aria-label={`Go to slide ${i + 1}`}
                               onClick={() => setIndex(i)}

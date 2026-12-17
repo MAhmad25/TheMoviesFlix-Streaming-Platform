@@ -25,7 +25,7 @@ const Stream = ({ category }) => {
                         height={"95%"}
                         allow="autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                         allowFullScreen
-                        sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-presentation"
+                        sandbox="allow-scripts allow-forms allow-presentation"
                         style={{ border: "none" }}
                   ></iframe>
             </section>

@@ -1,13 +1,9 @@
 import { memo } from "react";
-import { play } from "cuelume";
 
 const Review = ({ review }) => {
       return (
-            <section
-                  onClick={() => {
-                        if (!window.getSelection()?.toString()) play("press");
-                  }}
-                  className="flex h-full w-full min-w-0 shrink-0 flex-col rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm active:opacity-90"
+            <article
+                  className="flex h-full w-full min-w-0 shrink-0 flex-col rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm"
             >
                   <p className="flex-shrink-0 text-end text-xs text-[#FCD53F] sm:text-sm md:text-lg min-[932px]:text-xl">{review.updated_at.split("T")[0]}</p>
 
@@ -26,7 +22,7 @@ const Review = ({ review }) => {
                         </p>
                         <p className="whitespace-nowrap text-white/90">{review.author_details.rating !== null ? ` ⭐ ${review.author_details.rating} / 10 ` : "no rating"}</p>
                   </div>
-            </section>
+            </article>
       );
 };
 

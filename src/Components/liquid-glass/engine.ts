@@ -257,9 +257,9 @@ export type GlassView = {
   /**
    * Set by the engine: the hosts of the glass this one melts into (COHESION), or none. Melted,
    * they are one body with it, so a view leaves them out of its picture of what lies behind
-   * (GlassLayer does). The list is replaced only when the glass it names changes.
+   * (GlassLayer does). The set is replaced only when the glass it names changes.
    */
-  near?: Element[]
+  near?: ReadonlySet<Element>
 }
 
 export type GlassEngine = {
@@ -2511,10 +2511,12 @@ function createEngine(): GlassEngine | null {
       }
       found.sort((p, q) => p.gap - q.gap)
       const values: number[] = []
-      const hosts: Element[] = []
-      for (const { b, k, join } of found.slice(0, NEAR)) {
+      const closest = found.slice(0, NEAR)
+      const before = a.v.near
+      let sameHosts = (before?.size ?? 0) === closest.length
+      for (const { b, k, join } of closest) {
         nearValues(a, b, k, join, values)
-        hosts.push(b.host)
+        if (!before?.has(b.host)) sameHosts = false
       }
       const was = nears.get(a.v)
       if ((was?.length ?? 0) !== values.length || values.some((x, i) => x !== was![i])) changed.add(a.v)
@@ -2522,9 +2524,8 @@ function createEngine(): GlassEngine | null {
         nears.set(a.v, values)
         melted.add(a.v)
       } else nears.delete(a.v)
-      const before = a.v.near ?? []
-      if (before.length !== hosts.length || hosts.some((h) => !before.includes(h))) {
-        a.v.near = hosts.length ? hosts : undefined
+      if (!sameHosts) {
+        a.v.near = closest.length ? new Set(closest.map(({ b }) => b.host)) : undefined
         regrouped.add(a.v)
       }
     }

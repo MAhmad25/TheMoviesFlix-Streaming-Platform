@@ -1,43 +1,14 @@
-import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Children, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
+import { GlassStyles } from './glass-layer'
+import { whenSettled } from './glass-effects'
+import { CARD, LINE, FILLED } from './glass-popup-config'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
 const TINT = 0.6
-/**
- * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
- * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
- * text: a 60% tint, white on a light page and black on a dark one, a 10.25 px frost that lets
- * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
- * as vivid, and a bend that stays close to the edge.
- */
-const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
-/** Under a control painted in its own colour, the surface's tint covers this much. */
-const FILLED = 0.92
-/** The surface has no light of its own: this 0.3 px line draws its edge (black at 8% on light glass, white at 79% on dark), a soft CSS shadow lifts it. */
-const LINE = { alpha: 0.08, darkAlpha: 0.79, width: 0.3 }
-/**
- * The same glass as a GlassCard's props, for a card that belongs to a surface and lies beside it
- * (a menu's submenu): `<GlassCard {...SURFACE_CARD} />`.
- */
-export const SURFACE_CARD: { tint: number; blur: number; optics: GlassOptics } = {
-  tint: CARD.tint,
-  blur: CARD.blur,
-  optics: {
-    borderColor: '#000000',
-    borderAlpha: LINE.alpha,
-    borderWidth: LINE.width,
-    frostMix: CARD.frostMix,
-    frostEdge: CARD.frostEdge,
-    saturation: CARD.saturation,
-    bendDepth: CARD.bendDepth,
-    bendCurve: CARD.bendCurve,
-    dark: { tintColor: '#000000', borderColor: '#ffffff', borderAlpha: LINE.darkAlpha },
-  },
-}
 /** Room around the trigger's own canvas, and around the popup's. */
 const TRIGGER_PAD = 16
 /** How far (px) the control's canvas reaches past the seam, under the popup's, so no line shows where they meet. */
@@ -1640,8 +1611,6 @@ export const OVER_CENTER =
  */
 export const OVER_EDGE = 'data-[side=bottom]:[transform:translateY(calc(var(--anchor-height)*-1))] data-[side=top]:[transform:translateY(var(--anchor-height))]'
 
-export const GlassPopupContext = createContext<GlassPopup | null>(null)
-
 const canvasStyle = { position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } as const
 
 /** The surface's share of the glass: the first child of the popup's content. */
@@ -1694,12 +1663,14 @@ export function GlassPopupText({ children, delay = 0, className }: { children: s
 }
 
 /** A control's children, each plain text among them in GlassPopupText: its label comes back letter by letter. */
-export const spellLabel = (children: ReactNode) => Children.map(children, (child) => (typeof child === 'string' && child.trim() ? <GlassPopupText>{child}</GlassPopupText> : child))
+export function GlassPopupLabel({ children }: { children: ReactNode }) {
+  return <>{Children.map(children, (child) => (typeof child === 'string' && child.trim() ? <GlassPopupText>{child}</GlassPopupText> : child))}</>
+}
 
 /** One gooey popup: hand the result to its GlassPopupAnchor and GlassPopupSurface. `matchWidth` keeps the surface as wide as the anchor; `opening` picks the motion (see GlassPopupOpening) and `from` the way a morphing surface comes in (see GlassPopupFrom). */
 export function useGlassPopup({ matchWidth = false, opening = 'stretch', from = 'top', tempo }: { matchWidth?: boolean; opening?: GlassPopupOpening; from?: GlassPopupFrom; tempo?: GlassTempo } = {}): GlassPopup {
   const popup = useMemo(() => createMorph(matchWidth, opening, from), [matchWidth, opening, from])
   // (Read on every frame: a change takes effect at once, with nothing made again.)
-  popup.setTempo(tempo)
+  useLayoutEffect(() => popup.setTempo(tempo), [popup, tempo])
   return popup
 }

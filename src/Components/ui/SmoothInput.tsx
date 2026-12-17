@@ -2,8 +2,9 @@
  * Adapted from Skiper UI Skiper106: https://skiper-ui.com/v1/skiper106
  * The animated caret is decorative; the native input remains the interaction target.
  */
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { forwardRef, type ComponentPropsWithoutRef, useCallback, useEffect, useRef, useState } from "react";
+import { useMotionValue, useReducedMotion, useSpring, LazyMotion, domAnimation } from "motion/react";
+import * as m from "motion/react-m";
+import { forwardRef, type ComponentPropsWithoutRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type SmoothInputProps = Omit<ComponentPropsWithoutRef<"input">, "value"> & {
       value?: string | number;
@@ -90,7 +91,9 @@ const SmoothInput = forwardRef<HTMLInputElement, SmoothInputProps>(function Smoo
       };
 
       const updateCaretRef = useRef(updateCaretFromInput);
-      updateCaretRef.current = updateCaretFromInput;
+      useLayoutEffect(() => {
+            updateCaretRef.current = updateCaretFromInput;
+      });
 
       useEffect(() => {
             const input = inputRef.current;
@@ -105,9 +108,11 @@ const SmoothInput = forwardRef<HTMLInputElement, SmoothInputProps>(function Smoo
             const updateIfFocused = () => {
                   if (document.activeElement === input) updateCaretRef.current(input);
             };
+            let frame = 0;
             const handleSelectionChange = () => {
                   if (document.activeElement !== input) return;
-                  window.requestAnimationFrame(updateIfFocused);
+                  window.cancelAnimationFrame(frame);
+                  frame = window.requestAnimationFrame(updateIfFocused);
             };
 
             document.addEventListener("selectionchange", handleSelectionChange);
@@ -119,6 +124,7 @@ const SmoothInput = forwardRef<HTMLInputElement, SmoothInputProps>(function Smoo
             updateIfFocused();
 
             return () => {
+                  window.cancelAnimationFrame(frame);
                   document.removeEventListener("selectionchange", handleSelectionChange);
                   document.fonts?.removeEventListener?.("loadingdone", updateIfFocused);
                   input.removeEventListener("scroll", updateIfFocused);
@@ -143,7 +149,7 @@ const SmoothInput = forwardRef<HTMLInputElement, SmoothInputProps>(function Smoo
                               }}
                               onFocus={(event) => {
                                     onFocus?.(event);
-                                    window.requestAnimationFrame(() => updateCaretRef.current(event.currentTarget));
+                                    updateCaretRef.current(event.currentTarget);
                               }}
                               onBlur={(event) => {
                                     caretOpacity.set(0);
@@ -151,7 +157,9 @@ const SmoothInput = forwardRef<HTMLInputElement, SmoothInputProps>(function Smoo
                               }}
                         />
                         <span ref={measureRef} aria-hidden="true" className="smooth-input__measure" />
-                        <motion.span aria-hidden="true" className="smooth-input__caret" style={{ x: springCaretX, opacity: caretOpacity }} />
+                        <LazyMotion features={domAnimation}>
+                              <m.span aria-hidden="true" className="smooth-input__caret" style={{ x: springCaretX, opacity: caretOpacity }} />
+                        </LazyMotion>
                   </div>
             </div>
       );

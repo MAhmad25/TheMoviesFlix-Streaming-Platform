@@ -186,20 +186,19 @@ function drawSvg(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, color: strin
   let entry = svgCache.get(svg)
   if (!entry || entry.key !== key) {
     const clone = svg.cloneNode(true) as SVGSVGElement
-    const originals = [svg, ...svg.querySelectorAll('*')]
+    const styles = [svg, ...svg.querySelectorAll<SVGElement>('*')].map((original) => {
+      const { fill, stroke } = getComputedStyle(original)
+      return `${original.style.cssText}fill:${fill};stroke:${stroke};animation:none`
+    })
+    styles[0] += `;color:${color}`
     const clones = [clone, ...clone.querySelectorAll('*')]
-    originals.forEach((original, i) => {
-      const style = getComputedStyle(original)
-      const target = clones[i] as SVGElement
+    clones.forEach((target, i) => {
       target.removeAttribute('class')
-      target.style.fill = style.fill
-      target.style.stroke = style.stroke
-      target.style.animation = 'none'
+      target.setAttribute('style', styles[i])
     })
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     clone.setAttribute('width', String(box.w))
     clone.setAttribute('height', String(box.h))
-    clone.style.color = color
     const image = new Image()
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
     entry = { key, image }

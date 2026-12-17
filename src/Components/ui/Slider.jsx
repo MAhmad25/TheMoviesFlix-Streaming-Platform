@@ -29,8 +29,8 @@ export default function Slider({ trendingMovie, type = "movie" }) {
                   onPointerUp={() => (drag.current = null)}
                   onPointerCancel={() => (drag.current = null)}
             >
-                  {trendingMovie?.map((eachMovie, index) => (
-                        <div key={`${eachMovie.media_type || type}-${eachMovie.id ?? index}`} className="shrink-0 w-44 md:w-56">
+                  {trendingMovie?.map((eachMovie) => (
+                        <div key={`${eachMovie.media_type || type}-${eachMovie.id}`} className="shrink-0 w-44 md:w-56">
                               <Card type={type} eachMovie={eachMovie} />
                         </div>
                   ))}

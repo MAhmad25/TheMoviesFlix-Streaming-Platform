@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 
 /**
  * A number whose digits roll to their new value, each on a drum of 0-9: "Spinning counter" of
@@ -24,7 +24,7 @@ import { useEffect, useRef } from 'react'
  *   any script has run, and is read out as one text.
  * Under reduced motion the new number is simply there.
  */
-export const REEL = {
+const REEL = {
   /** Milliseconds a drum takes for one number. */
   stepDur: 130,
   /** Milliseconds between one column starting and the next. */
@@ -260,29 +260,27 @@ export type GlassCounterProps = {
 }
 
 export function GlassCounter({ value, follow = false, locales, format, className }: GlassCounterProps) {
-  const text = new Intl.NumberFormat(locales, format).format(value)
+  const formatter = useMemo(() => new Intl.NumberFormat(locales, format), [locales, format])
+  const text = formatter.format(value)
+  const readSettings = useEffectEvent(() => ({ value, follow }))
   const reel = useRef<HTMLSpanElement>(null)
   // What React itself puts in the reel, once: the number as plain text, there before any script. The drums take its place and React never writes there again.
   const first = useRef(text).current
-  const state = useRef<{ text: string; value: number; cols: Column[] | null; raf: number }>({ text, value, cols: null, raf: 0 })
+  const state = useRef<{ text: string; value: number; cols: Column[] | null }>({ text, value, cols: null })
 
   useEffect(() => {
     const el = reel.current
     if (!el) return
     const s = state.current
     // The same number, said again (a value that rounds to it): the drums are left as they are.
-    if (s.cols && text === s.text) {
-      s.value = value
-      return
-    }
-    cancelAnimationFrame(s.raf)
+    if (s.cols && text === s.text) return
+    const { value, follow } = readSettings()
     const before = s.cols
     const cols = buildColumns(el, text)
     const dir = follow && value < s.value ? -1 : 1
     const oldDigits = s.text.replace(/\D/g, '')
     s.cols = cols
     s.text = text
-    s.value = value
     if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       cols.forEach((c) => rest(c, c.digit))
       return
@@ -315,16 +313,20 @@ export function GlassCounter({ value, follow = false, locales, format, className
       else if (c.carried) step(c, now + 0.01, o)
       else rest(c, c.from)
     })
+    let frame = 0
     const tick = () => {
       const t = performance.now()
       let running = false
       for (const c of cols) if (step(c, t, o)) running = true
-      if (running) s.raf = requestAnimationFrame(tick)
+      if (running) frame = requestAnimationFrame(tick)
     }
     tick()
-  }, [text, value, follow])
+    return () => cancelAnimationFrame(frame)
+  }, [text])
 
-  useEffect(() => () => cancelAnimationFrame(state.current.raf), [])
+  useEffect(() => {
+    state.current.value = value
+  }, [value])
 
   return (
     <span className={className}>

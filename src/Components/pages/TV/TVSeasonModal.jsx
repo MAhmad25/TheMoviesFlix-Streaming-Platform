@@ -8,10 +8,12 @@ import { artworkProps } from "../../../utils/artwork";
 import MediaActions from "../../ui/MediaActions";
 import MediaActionButton, { GlassCloseButton } from "../../ui/MediaActionButton";
 
+const episodeDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
+
 const EpisodeCard = ({ episode, active, onSelect }) => {
       const number = Number(episode.episode_number) || 0;
       const date = episode.air_date
-            ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(`${episode.air_date}T00:00:00`))
+            ? episodeDate.format(new Date(`${episode.air_date}T00:00:00`))
             : "Air date unavailable";
       const runtime = Number(episode.runtime);
 
@@ -69,15 +71,7 @@ const EpisodeSelector = ({ totalEpisodes, currentEpisode, setEpisode }) => (
       </div>
 );
 
-const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer }) => {
-      const [currentEpisode, setCurrentEpisode] = useState(1);
-      const [seasonDetails, setSeasonDetails] = useState(null);
-      const [loadState, setLoadState] = useState("loading");
-      const [retryToken, setRetryToken] = useState(0);
-      const [showAllEpisodes, setShowAllEpisodes] = useState(false);
-      const dialogRef = useRef(null);
-      const seasonNumber = season ? Number(season.season_number) : NaN;
-
+function useSeasonDialog(dialogRef, open, seasonNumber, onClose) {
       useEffect(() => {
             if (!open || !Number.isFinite(seasonNumber)) return undefined;
 
@@ -86,37 +80,93 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
             document.body.style.overflow = "hidden";
             const focusFrame = window.requestAnimationFrame(() => dialogRef.current?.focus({ preventScroll: true }));
 
-            const handleKeyDown = (event) => {
-                  const dialog = dialogRef.current;
-                  if (!dialog || event.target.closest('[role="dialog"]') !== dialog) return;
-
-                  if (event.key === "Escape") {
-                        event.preventDefault();
-                        onClose();
-                        return;
-                  }
-
-                  if (event.key !== "Tab") return;
-                  const controls = Array.from(dialog.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex='-1'])"));
-                  const first = controls[0];
-                  const last = controls[controls.length - 1];
-                  if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-                        event.preventDefault();
-                        last?.focus();
-                  } else if (!event.shiftKey && document.activeElement === last) {
-                        event.preventDefault();
-                        first?.focus();
-                  }
-            };
-
-            document.addEventListener("keydown", handleKeyDown);
             return () => {
                   window.cancelAnimationFrame(focusFrame);
-                  document.removeEventListener("keydown", handleKeyDown);
                   document.body.style.overflow = previousOverflow;
                   if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
             };
-      }, [open, onClose, seasonNumber]);
+      }, [dialogRef, open, seasonNumber]);
+
+      function handleKeyDown(event) {
+            const dialog = event.currentTarget;
+            if (event.target.closest('[role="dialog"]') !== dialog) return;
+
+            if (event.key === "Escape") {
+                  event.preventDefault();
+                  onClose();
+                  return;
+            }
+
+            if (event.key !== "Tab") return;
+            const controls = Array.from(dialog.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex='-1'])"));
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+                  event.preventDefault();
+                  last?.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first?.focus();
+            }
+      }
+      return handleKeyDown;
+}
+
+function SeasonMetadata({ seasonDetails, season, episodeCount }) {
+      const rating = Number(seasonDetails?.vote_average || season?.vote_average);
+      return (
+            <p className="tv-season-summary__metadata">
+                  <span>{episodeCount} {episodeCount === 1 ? "episode" : "episodes"}</span>
+                  {seasonDetails?.air_date && <span>{seasonDetails.air_date.slice(0, 4)}</span>}
+                  {rating > 0 && (
+                        <span><StarIcon size={16} />{rating.toFixed(1)} season rating</span>
+                  )}
+            </p>
+      );
+}
+
+function SeasonSummary({ seasonDetails, season, seasonNumber, seriesTrailer, title, episodeCount }) {
+      const posters = seasonDetails?.images?.posters || [];
+      const posterPath = seasonDetails?.poster_path || posters[0]?.file_path || season?.poster_path;
+      const seasonTrailer = pickYouTubeTrailer(seasonDetails?.videos?.results);
+      const trailer = seasonTrailer || seriesTrailer;
+      const trailerLabel = seasonTrailer ? `Season ${seasonNumber} trailer` : "Series trailer";
+      return (
+            <div className="tv-season-summary">
+                  <img
+                        className="tv-season-summary__poster"
+                        src={posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : "/noImage.jpg"}
+                        alt={`${season?.name || `Season ${seasonNumber}`} poster`}
+                        loading="lazy"
+                        {...artworkProps}
+                  />
+                  <div className="tv-season-summary__content">
+                        <p className="tv-season-summary__label">{title || "Series"}</p>
+                        <h2>{season?.name || `Season ${seasonNumber}`}</h2>
+                        <SeasonMetadata seasonDetails={seasonDetails} season={season} episodeCount={episodeCount} />
+                        <p className="tv-season-summary__overview">{seasonDetails?.overview || season?.overview || "Season information is not available yet."}</p>
+                        {trailer && (
+                              <MediaActionButton
+                                    as={Link}
+                                    to="trailer"
+                                    state={{ video: trailer, seasonNumber, trailerScope: seasonTrailer ? "season" : "series" }}
+                                    label={`Watch ${trailerLabel}`}
+                                    icon={TrailerIcon}
+                                    activeIcon={MovieIcon}
+                                    className="tv-season-trailer-button"
+                              />
+                        )}
+                  </div>
+            </div>
+      );
+}
+
+function useSeasonEpisodes(mediaId, season, seasonNumber, open) {
+      const [currentEpisode, setCurrentEpisode] = useState(1);
+      const [seasonDetails, setSeasonDetails] = useState(null);
+      const [loadState, setLoadState] = useState("loading");
+      const [retryToken, setRetryToken] = useState(0);
+      const [showAllEpisodes, setShowAllEpisodes] = useState(false);
 
       useEffect(() => {
             if (!open) return undefined;
@@ -152,26 +202,31 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
       const episodes = seasonDetails?.episodes || [];
       const selectedEpisode = episodes.find((episode) => Number(episode.episode_number) === currentEpisode) || episodes[0];
       const episodeCount = episodes.length || Number(season?.episode_count) || 0;
-      const posters = seasonDetails?.images?.posters || [];
-      const posterPath = seasonDetails?.poster_path || posters[0]?.file_path || season?.poster_path;
-      const seasonTrailer = pickYouTubeTrailer(seasonDetails?.videos?.results);
-      const trailer = seasonTrailer || seriesTrailer;
-      const trailerLabel = seasonTrailer ? `Season ${seasonNumber} trailer` : "Series trailer";
       const visibleEpisodes = showAllEpisodes ? episodes : episodes.slice(0, 8);
+
+      return { seasonDetails, loadState, setRetryToken, currentEpisode, setCurrentEpisode, showAllEpisodes, setShowAllEpisodes, episodes, selectedEpisode, episodeCount, visibleEpisodes };
+}
+
+const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer }) => {
+      const dialogRef = useRef(null);
+      const seasonNumber = season ? Number(season.season_number) : NaN;
+
+      const handleKeyDown = useSeasonDialog(dialogRef, open, seasonNumber, onClose);
+
+      const { seasonDetails, loadState, setRetryToken, currentEpisode, setCurrentEpisode, showAllEpisodes, setShowAllEpisodes, episodes, selectedEpisode, episodeCount, visibleEpisodes } = useSeasonEpisodes(mediaId, season, seasonNumber, open);
 
       return (
             <div
                   className={`tv-season-backdrop${open ? " is-open" : ""}`}
                   aria-hidden={!open}
                   inert={!open}
-                  onClick={(event) => {
-                        if (event.target === event.currentTarget && open) onClose();
-                  }}
             >
+                  <button type="button" aria-label="Dismiss season details" className="absolute inset-0" tabIndex={-1} onClick={onClose} />
                   <Rise
                         as="section"
                         show={open}
                         role="dialog"
+                        onKeyDown={handleKeyDown}
                         ref={dialogRef}
                         tabIndex={-1}
                         aria-modal="true"
@@ -181,38 +236,7 @@ const TVSeasonModal = ({ season, open, onClose, mediaId, title, seriesTrailer })
                         <div className="fdg-gradient" aria-hidden="true" />
                         <GlassCloseButton aria-label="Close season details" onClick={onClose} className="overlay-close" />
                         <div className="tv-season-dialog__scroll">
-                              <div className="tv-season-summary">
-                                    <img
-                                          className="tv-season-summary__poster"
-                                          src={posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : "/noImage.jpg"}
-                                          alt={`${season?.name || `Season ${seasonNumber}`} poster`}
-                                          loading="lazy"
-                                          {...artworkProps}
-                                    />
-                                    <div className="tv-season-summary__content">
-                                          <p className="tv-season-summary__label">{title || "Series"}</p>
-                                          <h2>{season?.name || `Season ${seasonNumber}`}</h2>
-                                          <p className="tv-season-summary__metadata">
-                                                <span>{episodeCount} {episodeCount === 1 ? "episode" : "episodes"}</span>
-                                                {seasonDetails?.air_date && <span>{seasonDetails.air_date.slice(0, 4)}</span>}
-                                                {Number(seasonDetails?.vote_average || season?.vote_average) > 0 && (
-                                                      <span><StarIcon size={16} />{Number(seasonDetails?.vote_average || season?.vote_average).toFixed(1)} season rating</span>
-                                                )}
-                                          </p>
-                                          <p className="tv-season-summary__overview">{seasonDetails?.overview || season?.overview || "Season information is not available yet."}</p>
-                                          {trailer && (
-                                                <MediaActionButton
-                                                      as={Link}
-                                                      to="trailer"
-                                                      state={{ video: trailer, seasonNumber, trailerScope: seasonTrailer ? "season" : "series" }}
-                                                      label={`Watch ${trailerLabel}`}
-                                                      icon={TrailerIcon}
-                                                      activeIcon={MovieIcon}
-                                                      className="tv-season-trailer-button"
-                                                />
-                                          )}
-                                    </div>
-                              </div>
+                              <SeasonSummary {...{ seasonDetails, season, seasonNumber, seriesTrailer, title, episodeCount }} />
 
                               <section className="tv-season-episodes" aria-labelledby="tv-season-episodes-heading">
                                     <div className="tv-season-episodes__heading">

@@ -13,8 +13,14 @@ const PeopleDetails = () => {
       document.title = info?.personDetail?.name || "Hang On ! Getting Details for The Requested Movie";
       const { id } = useParams();
       useEffect(() => {
-            dispatch(asyncPeopleLoader(id));
-            return () => dispatch(removePeople());
+            const controller = new AbortController();
+            dispatch(asyncPeopleLoader(id, controller.signal)).catch((error) => {
+                  if (!controller.signal.aborted) console.error(error);
+            });
+            return () => {
+                  controller.abort();
+                  dispatch(removePeople());
+            };
       }, [id, dispatch]);
       return (
             <>
@@ -30,10 +36,10 @@ const PeopleDetails = () => {
                                           <h1 className="font-primary mt-2 md:text-2xl text-format">{info?.personDetail?.name}</h1>
                                           <h1 className="tracking-tight md:text-2xl mt-1 leading-none">⭐{info.personDetail.popularity && info.personDetail.popularity.toFixed(0)}</h1>
                                           <div className="flex gap-2 mt-4 flex-wrap justify-center items-center">
-                                                {info.castedMovies.cast.map((eachMovie, index) => {
+                                                {info.castedMovies.cast.map((eachMovie) => {
                                                       if (eachMovie.vote_average >= 7) {
                                                             return (
-                                                                  <div key={index} className="py-1 shrink-0 px-3 tracking-tighter md:text-sm text-xs leading-none bg-white/20  rounded-full">
+                                                                  <div key={eachMovie.credit_id ?? eachMovie.id} className="py-1 shrink-0 px-3 tracking-tighter md:text-sm text-xs leading-none bg-white/20  rounded-full">
                                                                         {(eachMovie.title && eachMovie.title.slice(0, 20)) || (eachMovie.original_title && eachMovie.original_title.slice(0, 20)) || (eachMovie.name && eachMovie.name.slice(0, 20))}
                                                                   </div>
                                                             );
@@ -74,8 +80,8 @@ const PeopleDetails = () => {
                                           {info?.castedMovies?.cast.length > 0 ? (
                                                 <Carousel className="mt-4">
                                                       <CarouselContent>
-                                                            {[...info.castedMovies.cast].reverse().slice(0, 20).map((eachMovie, index) => (
-                                                                  <CarouselItem key={`${eachMovie.id}-${index}`} className="h-80 w-1/2 px-1.5 md:h-96 md:w-1/3 md:px-2 lg:w-1/4">
+                                                            {[...info.castedMovies.cast].reverse().slice(0, 20).map((eachMovie) => (
+                                                                  <CarouselItem key={eachMovie.credit_id ?? eachMovie.id} className="h-80 w-1/2 px-1.5 md:h-96 md:w-1/3 md:px-2 lg:w-1/4">
                                                                         <ViewCard eachMovie={eachMovie} />
                                                                   </CarouselItem>
                                                             ))}

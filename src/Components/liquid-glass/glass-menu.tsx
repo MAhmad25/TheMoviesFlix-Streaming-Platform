@@ -64,7 +64,8 @@ import { Children, useContext, type ComponentProps, type ReactElement, type Reac
 import { NextIcon, VerifiedIcon } from '../icons'
 import { GlassCard } from './glass-card'
 import type { GlassTempo } from './engine'
-import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, SURFACE_CARD, useGlassPopup } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from './glass-popup'
+import { GlassPopupContext, SURFACE_CARD } from './glass-popup-config'
 
 export type GlassMenuProps = MenuProps & {
   /** `quick`: it opens in 250 ms and shuts in 200 (Emil Kowalski's timings for a list that opens), the same motion played faster. Default: the page's tempo (`setGlassTempo`), else `default`, the time it was made with. */

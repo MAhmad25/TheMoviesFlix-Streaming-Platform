@@ -42,14 +42,13 @@
 // Without WebGL2 the pills and the tiles are plain frosted panels. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, createAccordionController } from '@ui-sdk/react/accordion'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
 import { AddIcon, CloseIcon, UpIcon } from '../icons'
 import { getGlassEngine, type GlassTempo } from './engine'
 import { GlassButton, type GlassButtonProps } from './glass-button'
-import { GlassLayer, lightGlass, useGlassTempo, type GlassOptics } from './glass-layer'
-
-export { createAccordionController }
+import { lightGlass } from './glass-effects'
+import { GlassLayer, useGlassTempo, type GlassOptics } from './glass-layer'
 
 export type GlassAccordionVariant = 'pills' | 'tiles'
 
@@ -70,7 +69,7 @@ export type GlassAccordionProps = {
   optics?: GlassOptics
 } & Omit<ComponentProps<typeof Accordion>, 'children' | 'className' | 'render'>
 
-export type GlassAccordionListProps = { children?: ReactNode; className?: string } & Omit<ComponentProps<'div'>, 'children' | 'className'>
+export type GlassAccordionListProps = { children?: ReactNode; className?: string } & Omit<ComponentProps<'ul'>, 'children' | 'className'>
 
 export type GlassAccordionItemProps = { children?: ReactNode; className?: string } & Omit<ComponentProps<typeof AccordionItem>, 'children' | 'className' | 'render'>
 
@@ -623,9 +622,11 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
   const quick = useGlassTempo(tempo) === 'quick'
   // (Read on every frame: a change of tempo or bounce takes effect at once.)
   const feel = useRef({ k: STIFFNESS, c: DAMPING.bounce })
-  feel.current = quick ? { k: TILES_QUICK.stiffness, c: bounce ? TILES_QUICK.bounce : TILES_QUICK.flat } : { k: STIFFNESS, c: bounce ? DAMPING.bounce : DAMPING.flat }
   const quickNow = useRef(quick)
-  quickNow.current = quick
+  useLayoutEffect(() => {
+    feel.current = quick ? { k: TILES_QUICK.stiffness, c: bounce ? TILES_QUICK.bounce : TILES_QUICK.flat } : { k: STIFFNESS, c: bounce ? DAMPING.bounce : DAMPING.flat }
+    quickNow.current = quick
+  }, [quick, bounce])
   const [entries, setEntries] = useState<Entry[]>([])
   useEffect(() => {
     if (!root.current) return
@@ -658,15 +659,6 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
         </Accordion>
       </GlassContext.Provider>
     )
-  /** The item `offset` away from the open one that can open, if there is one. */
-  const next = (open: string[], offset: -1 | 1) => {
-    let i = entries.findIndex((entry) => open.includes(entry.value))
-    if (i === -1) return undefined
-    do {
-      i += offset
-    } while (entries[i]?.disabled)
-    return entries[i]
-  }
   return (
     <GlassContext.Provider value={glass}>
       <Accordion
@@ -683,26 +675,55 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
         {...options}
       >
         {(state: { value: string[] }) => (
-          <StepsContext.Provider value={{ open: state.value.length > 0, next: (offset) => next(state.value, offset), // (From what is open as the button is pressed, not as it was last drawn.)
-            step: (offset) => {
-              const to = next(controller.getValue(), offset)
-              if (to) controller.setValue([to.value])
-            },
-            close: () => void controller.closeAll() }}>
+          <AccordionSteps entries={entries} open={state.value} controller={controller}>
             {children}
-          </StepsContext.Provider>
+          </AccordionSteps>
         )}
       </Accordion>
     </GlassContext.Provider>
   )
 }
 
+function AccordionSteps({ entries, open, controller, children }: {
+  entries: Entry[]
+  open: string[]
+  controller: ReturnType<typeof createAccordionController>
+  children: ReactNode
+}) {
+  const steps = useMemo<Steps>(() => {
+    /** The item `offset` away from the open one that can open, if there is one. */
+    const next = (open: string[], offset: -1 | 1) => {
+      const first = open[0]
+      if (first === undefined) return undefined
+      const openValues = open.length > 1 ? new Set(open) : null
+      let i = openValues
+        ? entries.findIndex((entry) => openValues.has(entry.value))
+        : entries.findIndex((entry) => entry.value === first)
+      if (i === -1) return undefined
+      do {
+        i += offset
+      } while (entries[i]?.disabled)
+      return entries[i]
+    }
+    return {
+      open: open.length > 0,
+      next: (offset) => next(open, offset),
+      step: (offset) => {
+        const to = next(controller.getValue(), offset)
+        if (to) controller.setValue([to.value])
+      },
+      close: () => void controller.closeAll(),
+    }
+  }, [controller, entries, open])
+  return <StepsContext.Provider value={steps}>{children}</StepsContext.Provider>
+}
+
 /** The pills, one under the other, each as wide as its own label. (The tiles need no list.) */
 export function GlassAccordionList({ children, className = '', ...rest }: GlassAccordionListProps) {
   return (
-    <div role="list" className={`flex flex-col items-start gap-3 ${className}`} {...rest}>
+    <ul className={`flex flex-col items-start gap-3 ${className}`} {...rest}>
       {children}
-    </div>
+    </ul>
   )
 }
 
@@ -720,7 +741,7 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
       </AccordionItem>
     )
   return (
-    <AccordionItem role="listitem" data-glass-host="" data-glass-accordion-item={value ?? ''} className={`${PILL} ${FROST} ${className}`} style={{ ...glass?.look, ...(style as CSSProperties) }} value={value} {...rest}>
+    <AccordionItem render={<li />} data-glass-host="" data-glass-accordion-item={value ?? ''} className={`${PILL} ${FROST} ${className}`} style={{ ...glass?.look, ...(style as CSSProperties) }} value={value} {...rest}>
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={ROOM} except={PILLS} optics={glass?.optics ?? OPTICS} />
       {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}

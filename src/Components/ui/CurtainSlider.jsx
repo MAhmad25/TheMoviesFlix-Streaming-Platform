@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackIcon, CirclePlayIcon, MovieIcon, NextIcon, PlayIcon, StarIcon, TrailerIcon } from '../icons';
 import { play } from 'cuelume';
@@ -266,31 +266,51 @@ function clearStripClips(parts) {
   }
 }
 
-export default function CurtainSlider({
-  className = '',
-  images = [],
-  duration = 1.1,
-  ease = 'annnimate',
-  columns = 12,
-  auto = 0,
-  drag = true,
-  stagger = 0.0125,
-  disable,
-  onChange,
-}) {
-  const containerRef = useRef(null);
-  const stageRef = useRef(null);
-  const labelElRef = useRef(null);
-  const titleElRef = useRef(null);
-  const indexElRef = useRef(null);
-  const progressFillRef = useRef(null);
-  const prevBtnRef = useRef(null);
-  const nextBtnRef = useRef(null);
-  const liveRegionRef = useRef(null);
+function buildLayers(stage, images, clampedColumns, currentIndex) {
+  stage.innerHTML = '';
 
+  const layerWrap = document.createElement('div');
+  layerWrap.className = 'cs_layers';
+  const layerParts = [];
+  const layers = images.map((slide, i) => {
+    const layer = document.createElement('div');
+    layer.className = 'cs_layer';
+    layer.style.zIndex = String(i);
+    layer.style.visibility = i === currentIndex ? '' : 'hidden';
+    layer.style.setProperty('--cs-img', cssUrl(slide.src));
+    // One decoded bitmap per slide is shared by all its strips (no
+    // per-strip <img> copies), so DOM and GPU texture count stay flat.
+    const parts = { layer, src: slide.src, strips: [], shades: [] };
+    for (let c = 0; c < clampedColumns; c++) {
+      const strip = document.createElement('div');
+      strip.className = 'cs_strip';
+      const shade = document.createElement('div');
+      shade.className = 'cs_shade';
+      shade.setAttribute('aria-hidden', 'true');
+      strip.appendChild(shade);
+      layer.appendChild(strip);
+      parts.strips.push(strip);
+      parts.shades.push(shade);
+    }
+    layerParts.push(parts);
+    layerWrap.appendChild(layer);
+    return layer;
+  });
+
+  const scrim = document.createElement('div');
+  scrim.className = 'cs_scrim';
+  scrim.setAttribute('aria-hidden', 'true');
+
+  stage.appendChild(layerWrap);
+  stage.appendChild(scrim);
+  return { layers, layerParts };
+}
+
+const EMPTY_IMAGES = [];
+
+function useCurtainNavigation({ images, duration, ease, clampedColumns, stagger, onChange }) {
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const clampedColumns = Math.max(2, Math.min(24, parseInt(columns, 10) || 12));
   const resolvedEase = (ease === 'annnimate' || ease === 'annnimateInOut') ? ease : (ease || 'expo.out');
   const barDur = duration * 0.8;
 
@@ -300,17 +320,6 @@ export default function CurtainSlider({
   const goToSeqRef = useRef(0);
   const inFlightRef = useRef(null);
   const lastGoToRef = useRef(0);
-  const dragStartRef = useRef(0);
-  const dragActiveRef = useRef(false);
-  const dragAxisSizeRef = useRef(1);
-  const autoTimerRef = useRef(null);
-  const resumeTimerRef = useRef(null);
-  const reducedMotionRef = useRef(false);
-
-  const activeSlide = useMemo(
-    () => images[activeIndex] || images[0] || null,
-    [images, activeIndex]
-  );
 
   const announce = useCallback(() => {
     const refs = refsRef.current;
@@ -342,24 +351,6 @@ export default function CurtainSlider({
 
     announce();
   }, [images, announce]);
-
-  const stopAuto = useCallback(() => {
-    if (autoTimerRef.current) { clearInterval(autoTimerRef.current); autoTimerRef.current = null; }
-  }, []);
-
-  const startAuto = useCallback(() => {
-    stopAuto();
-    if (auto > 0 && images.length > 1 && !reducedMotionRef.current) {
-      autoTimerRef.current = setInterval(() => { nextRef.current(); }, auto * 1000);
-    }
-  }, [auto, images.length, stopAuto]);
-
-  const armAutoResume = useCallback(() => {
-    if (auto <= 0) return;
-    stopAuto();
-    clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = setTimeout(startAuto, AUTO_RESUME_DELAY * 1000);
-  }, [auto, stopAuto, startAuto]);
 
   // direction: 1 = next, -1 = prev
   const goTo = useCallback((newIndex, direction) => {
@@ -525,6 +516,7 @@ export default function CurtainSlider({
       overwrite: 'auto',
     }, 0);
 
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) tl.progress(1);
     announce();
     onChange?.({ index: newIndex, direction, slide });
   }, [images, duration, clampedColumns, resolvedEase, stagger, barDur, announce, onChange]);
@@ -541,12 +533,166 @@ export default function CurtainSlider({
     goTo(i, -1);
   }, [images.length, goTo]);
 
-  // next/prev are re-created per render (deps change with duration/ease/etc);
-  // interval/keyboard handlers need a stable call-through to the latest fns.
+  return {
+    activeIndex, setActiveIndex, currentIndexRef, refsRef, inFlightRef, zTopRef,
+    next, prev, settleCurrent,
+  };
+}
+
+function CurtainCopy({ activeSlide, titleElRef }) {
+  return (
+    <div className="cs_copy">
+      <div className="cs_meta" aria-label="Title information">
+        {Number(activeSlide.rating) > 0 && (
+          <span className="cs_meta__rating">
+            <StarIcon size={18} />
+            <span>{Number(activeSlide.rating).toFixed(1)} / 10</span>
+          </span>
+        )}
+        {activeSlide.year && <span className="cs_meta__item">{activeSlide.year}</span>}
+        {activeSlide.mediaLabel && <span className="cs_meta__item">{activeSlide.mediaLabel}</span>}
+      </div>
+
+      {(activeSlide.watchTo || activeSlide.trailerTo) && (
+        <div className="cs_actions" aria-label={`Actions for ${activeSlide.title}`}>
+          {activeSlide.watchTo && (
+            <MediaActionButton
+              as={Link}
+              to={activeSlide.watchTo}
+              onClick={() => play('press')}
+              label="Watch"
+              icon={PlayIcon}
+              activeIcon={CirclePlayIcon}
+              primary
+              className="hero-media-action"
+            />
+          )}
+          {activeSlide.trailerTo && (
+            <MediaActionButton
+              as={Link}
+              to={activeSlide.trailerTo}
+              onClick={() => play('press')}
+              label="Trailer"
+              icon={TrailerIcon}
+              activeIcon={MovieIcon}
+              className="hero-media-action"
+            />
+          )}
+        </div>
+      )}
+
+      <h2 className="sr-only">{activeSlide.title || activeSlide.label || 'Featured title'}</h2>
+      <div className="cs_title" ref={titleElRef} aria-hidden="true" />
+    </div>
+  );
+}
+
+function CurtainControls({ contextSafe, handlePrevClick, handleNextClick }) {
+  const animateArrowHoverIn = contextSafe((e, dir) => {
+    const icon = e.currentTarget.querySelector('.cs_arrow_icon');
+    gsap.to(icon, { x: dir * 3, duration: ARROW_HOVER_DUR, ease: 'back.out(2)', overwrite: 'auto', force3D: true });
+  });
+  const animateArrowHoverOut = contextSafe((e) => {
+    const icon = e.currentTarget.querySelector('.cs_arrow_icon');
+    gsap.to(icon, { x: 0, duration: ARROW_HOVER_DUR, ease: 'expo.out', overwrite: 'auto', force3D: true });
+  });
+  const animateArrowPressDown = contextSafe((e) => {
+    gsap.to(e.currentTarget, { scale: 0.92, duration: ARROW_PRESS_DUR, ease: 'power2.out', overwrite: 'auto', force3D: true });
+  });
+  const animateArrowPressUp = contextSafe((e) => {
+    gsap.to(e.currentTarget, { scale: 1, duration: ARROW_PRESS_DUR, ease: 'back.out(2.5)', overwrite: 'auto', force3D: true });
+  });
+  const animateArrowPressLeave = contextSafe((e) => {
+    gsap.to(e.currentTarget, { scale: 1, duration: ARROW_PRESS_DUR, ease: 'power2.out', overwrite: 'auto', force3D: true });
+  });
+
+  return (
+    <div className="cs_pill" role="group" aria-label="Slide controls">
+      <button
+        type="button"
+        className="cs_arrow"
+        aria-label="Previous slide"
+        onClick={handlePrevClick}
+        onMouseEnter={(e) => animateArrowHoverIn(e, -1)}
+        onMouseLeave={animateArrowHoverOut}
+        onPointerDown={animateArrowPressDown}
+        onPointerUp={animateArrowPressUp}
+        onPointerLeave={animateArrowPressLeave}
+      >
+        <BackIcon className="cs_arrow_icon" />
+      </button>
+      <button
+        type="button"
+        className="cs_arrow"
+        aria-label="Next slide"
+        onClick={handleNextClick}
+        onMouseEnter={(e) => animateArrowHoverIn(e, 1)}
+        onMouseLeave={animateArrowHoverOut}
+        onPointerDown={animateArrowPressDown}
+        onPointerUp={animateArrowPressUp}
+        onPointerLeave={animateArrowPressLeave}
+      >
+        <NextIcon className="cs_arrow_icon" />
+      </button>
+    </div>
+  );
+}
+
+export default function CurtainSlider({
+  className = '',
+  images = EMPTY_IMAGES,
+  duration = 1.1,
+  ease = 'annnimate',
+  columns = 12,
+  auto = 0,
+  drag = true,
+  stagger = 0.0125,
+  disable,
+  onChange,
+}) {
+  const containerRef = useRef(null);
+  const stageRef = useRef(null);
+  const labelElRef = useRef(null);
+  const titleElRef = useRef(null);
+  const indexElRef = useRef(null);
+  const progressFillRef = useRef(null);
+  const liveRegionRef = useRef(null);
+
+  const clampedColumns = Math.max(2, Math.min(24, parseInt(columns, 10) || 12));
+  const dragStartRef = useRef(0);
+  const dragActiveRef = useRef(false);
+  const dragAxisSizeRef = useRef(1);
+  const autoTimerRef = useRef(null);
+  const resumeTimerRef = useRef(null);
+  const reducedMotionRef = useRef(false);
+
+  const {
+    activeIndex, setActiveIndex, currentIndexRef, refsRef, inFlightRef, zTopRef,
+    next, prev, settleCurrent,
+  } = useCurtainNavigation({ images, duration, ease, clampedColumns, stagger, onChange });
+  const activeSlide = images[activeIndex] || images[0];
   const nextRef = useRef(next);
-  const prevRef = useRef(prev);
-  nextRef.current = next;
-  prevRef.current = prev;
+  useLayoutEffect(() => {
+    nextRef.current = next;
+  }, [next]);
+
+  const stopAuto = useCallback(() => {
+    clearTimeout(resumeTimerRef.current);
+    if (autoTimerRef.current) { clearInterval(autoTimerRef.current); autoTimerRef.current = null; }
+  }, []);
+
+  const startAuto = useCallback(() => {
+    stopAuto();
+    if (!document.hidden && auto > 0 && images.length > 1 && !reducedMotionRef.current) {
+      autoTimerRef.current = setInterval(() => { nextRef.current(); }, auto * 1000);
+    }
+  }, [auto, images.length, stopAuto]);
+
+  const armAutoResume = useCallback(() => {
+    if (auto <= 0) return;
+    stopAuto();
+    resumeTimerRef.current = setTimeout(startAuto, AUTO_RESUME_DELAY * 1000);
+  }, [auto, stopAuto, startAuto]);
 
   const { contextSafe } = useGSAP(() => {
     if (isDisabledOnViewport(disable)) return;
@@ -559,43 +705,7 @@ export default function CurtainSlider({
       setActiveIndex(0);
     }
 
-    stage.innerHTML = '';
-
-    const layerWrap = document.createElement('div');
-    layerWrap.className = 'cs_layers';
-    const layerParts = [];
-    const layers = images.map((slide, i) => {
-      const layer = document.createElement('div');
-      layer.className = 'cs_layer';
-      layer.style.zIndex = String(i);
-      layer.style.visibility = i === currentIndexRef.current ? '' : 'hidden';
-      layer.style.setProperty('--cs-img', cssUrl(slide.src));
-      // One decoded bitmap per slide is shared by all its strips (no
-      // per-strip <img> copies), so DOM and GPU texture count stay flat.
-      const parts = { layer, src: slide.src, strips: [], shades: [] };
-      for (let c = 0; c < clampedColumns; c++) {
-        const strip = document.createElement('div');
-        strip.className = 'cs_strip';
-        const shade = document.createElement('div');
-        shade.className = 'cs_shade';
-        shade.setAttribute('aria-hidden', 'true');
-        strip.appendChild(shade);
-        layer.appendChild(strip);
-        parts.strips.push(strip);
-        parts.shades.push(shade);
-      }
-      layerParts.push(parts);
-      layerWrap.appendChild(layer);
-      return layer;
-    });
-
-    const scrim = document.createElement('div');
-    scrim.className = 'cs_scrim';
-    scrim.setAttribute('aria-hidden', 'true');
-
-    stage.appendChild(layerWrap);
-    stage.appendChild(scrim);
-
+    const { layers, layerParts } = buildLayers(stage, images, clampedColumns, currentIndexRef.current);
     refsRef.current = {
       layers,
       layerParts,
@@ -603,8 +713,6 @@ export default function CurtainSlider({
       titleEl: titleElRef.current,
       indexEl: indexElRef.current,
       progressFill: progressFillRef.current,
-      prevBtn: prevBtnRef.current,
-      nextBtn: nextBtnRef.current,
       liveRegion: liveRegionRef.current,
     };
 
@@ -622,10 +730,13 @@ export default function CurtainSlider({
       if (relayoutFrame) return;
       relayoutFrame = requestAnimationFrame(() => {
         relayoutFrame = 0;
-        if (!refsRef.current || !stageRef.current) return;
-        layoutStrips(stageRef.current, refsRef.current.layerParts, clampedColumns);
+        layoutStrips(stage, layerParts, clampedColumns);
+        const titleEl = titleElRef.current;
+        titleEl?.querySelectorAll('.cs_title_line').forEach((line) => fitTitleLine(titleEl, line));
       });
     };
+    const resize = new ResizeObserver(scheduleRelayout);
+    resize.observe(stage);
     images.forEach((slide) => {
       if (!slide.src || probed.has(slide.src)) return;
       probed.add(slide.src);
@@ -637,27 +748,38 @@ export default function CurtainSlider({
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: reduce)', () => {
       reducedMotionRef.current = true;
-      gsap.globalTimeline.timeScale(20);
+      stopAuto();
       return () => {
         reducedMotionRef.current = false;
-        gsap.globalTimeline.timeScale(1);
+        startAuto();
       };
     });
 
+    const handleVisibility = () => {
+      if (document.hidden) {
+        inFlightRef.current?.tl.pause();
+        stopAuto();
+      } else {
+        inFlightRef.current?.tl.resume();
+        startAuto();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
     startAuto();
 
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
       mm.revert();
       stopAuto();
+      resize.disconnect();
       cancelMetaLoads.forEach((cancel) => cancel());
       if (relayoutFrame) cancelAnimationFrame(relayoutFrame);
-      clearTimeout(resumeTimerRef.current);
       if (inFlightRef.current) {
         inFlightRef.current.tl.kill();
         inFlightRef.current = null;
       }
       zTopRef.current = 0;
-      gsap.globalTimeline.resume();
+      refsRef.current = null;
       layers.forEach((layer, i) => {
         gsap.killTweensOf(layerParts[i].strips);
         gsap.killTweensOf(layerParts[i].shades);
@@ -665,7 +787,7 @@ export default function CurtainSlider({
       });
       if (progressFillRef.current) gsap.killTweensOf(progressFillRef.current);
     };
-  }, { scope: containerRef, dependencies: [images, clampedColumns, disable] });
+  }, { scope: containerRef, dependencies: [images, clampedColumns, disable, auto], revertOnUpdate: true });
 
   // Keep the display line fitted once React has committed the new slide's
   // meta/actions (their width can change the copy column width).
@@ -691,24 +813,6 @@ export default function CurtainSlider({
   const handlePrevClick = contextSafe(() => { prev(); armAutoResume(); });
   const handleNextClick = contextSafe(() => { next(); armAutoResume(); });
 
-  const animateArrowHoverIn = contextSafe((e, dir) => {
-    const icon = e.currentTarget.querySelector('.cs_arrow_icon');
-    gsap.to(icon, { x: dir * 3, duration: ARROW_HOVER_DUR, ease: 'back.out(2)', overwrite: 'auto', force3D: true });
-  });
-  const animateArrowHoverOut = contextSafe((e) => {
-    const icon = e.currentTarget.querySelector('.cs_arrow_icon');
-    gsap.to(icon, { x: 0, duration: ARROW_HOVER_DUR, ease: 'expo.out', overwrite: 'auto', force3D: true });
-  });
-  const animateArrowPressDown = contextSafe((e) => {
-    gsap.to(e.currentTarget, { scale: 0.92, duration: ARROW_PRESS_DUR, ease: 'power2.out', overwrite: 'auto', force3D: true });
-  });
-  const animateArrowPressUp = contextSafe((e) => {
-    gsap.to(e.currentTarget, { scale: 1, duration: ARROW_PRESS_DUR, ease: 'back.out(2.5)', overwrite: 'auto', force3D: true });
-  });
-  const animateArrowPressLeave = contextSafe((e) => {
-    gsap.to(e.currentTarget, { scale: 1, duration: ARROW_PRESS_DUR, ease: 'power2.out', overwrite: 'auto', force3D: true });
-  });
-
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { next(); armAutoResume(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { prev(); armAutoResume(); }
@@ -732,36 +836,6 @@ export default function CurtainSlider({
     if (delta < 0) next(); else prev();
     armAutoResume();
   }, [next, prev, armAutoResume]);
-
-  // resize: strip edges are integer-snapped pixels - re-derive on every resize
-  useEffect(() => {
-    let resizeTimer = null;
-    function handleResize() {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        if (!refsRef.current || !stageRef.current) return;
-        layoutStrips(stageRef.current, refsRef.current.layerParts, clampedColumns);
-        const titleEl = titleElRef.current;
-        if (titleEl) {
-          titleEl.querySelectorAll('.cs_title_line').forEach((line) => fitTitleLine(titleEl, line));
-        }
-      }, 150);
-    }
-    window.addEventListener('resize', handleResize);
-    return () => {
-      clearTimeout(resizeTimer);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [clampedColumns]);
-
-  useEffect(() => {
-    function handleVisibility() {
-      if (document.hidden) { gsap.globalTimeline.pause(); stopAuto(); }
-      else { gsap.globalTimeline.resume(); startAuto(); }
-    }
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [stopAuto, startAuto]);
 
   if (!images.length || !activeSlide) return null;
 
@@ -788,48 +862,7 @@ export default function CurtainSlider({
             strips reassembled from live img sources). */}
       </div>
 
-      <div className="cs_copy">
-        <div className="cs_meta" aria-label="Title information">
-          {Number(activeSlide.rating) > 0 && (
-            <span className="cs_meta__rating">
-              <StarIcon size={18} />
-              <span>{Number(activeSlide.rating).toFixed(1)} / 10</span>
-            </span>
-          )}
-          {activeSlide.year && <span className="cs_meta__item">{activeSlide.year}</span>}
-          {activeSlide.mediaLabel && <span className="cs_meta__item">{activeSlide.mediaLabel}</span>}
-        </div>
-
-        {(activeSlide.watchTo || activeSlide.trailerTo) && (
-          <div className="cs_actions" aria-label={`Actions for ${activeSlide.title}`}>
-            {activeSlide.watchTo && (
-              <MediaActionButton
-                as={Link}
-                to={activeSlide.watchTo}
-                onClick={() => play('press')}
-                label="Watch"
-                icon={PlayIcon}
-                activeIcon={CirclePlayIcon}
-                primary
-                className="hero-media-action"
-              />
-            )}
-            {activeSlide.trailerTo && (
-              <MediaActionButton
-                as={Link}
-                to={activeSlide.trailerTo}
-                onClick={() => play('press')}
-                label="Trailer"
-                icon={TrailerIcon}
-                activeIcon={MovieIcon}
-                className="hero-media-action"
-              />
-            )}
-          </div>
-        )}
-
-        <h2 className="cs_title" ref={titleElRef} />
-      </div>
+      <CurtainCopy activeSlide={activeSlide} titleElRef={titleElRef} />
 
       <div className="cs_label" ref={labelElRef} />
       <div className="cs_index" ref={indexElRef} aria-hidden="true" />
@@ -839,36 +872,7 @@ export default function CurtainSlider({
       </div>
 
       {images.length > 1 && (
-        <div className="cs_pill" role="group" aria-label="Slide controls">
-          <button
-            ref={prevBtnRef}
-            type="button"
-            className="cs_arrow"
-            aria-label="Previous slide"
-            onClick={handlePrevClick}
-            onMouseEnter={(e) => animateArrowHoverIn(e, -1)}
-            onMouseLeave={animateArrowHoverOut}
-            onPointerDown={animateArrowPressDown}
-            onPointerUp={animateArrowPressUp}
-            onPointerLeave={animateArrowPressLeave}
-          >
-            <BackIcon className="cs_arrow_icon" />
-          </button>
-          <button
-            ref={nextBtnRef}
-            type="button"
-            className="cs_arrow"
-            aria-label="Next slide"
-            onClick={handleNextClick}
-            onMouseEnter={(e) => animateArrowHoverIn(e, 1)}
-            onMouseLeave={animateArrowHoverOut}
-            onPointerDown={animateArrowPressDown}
-            onPointerUp={animateArrowPressUp}
-            onPointerLeave={animateArrowPressLeave}
-          >
-            <NextIcon className="cs_arrow_icon" />
-          </button>
-        </div>
+        <CurtainControls contextSafe={contextSafe} handlePrevClick={handlePrevClick} handleNextClick={handleNextClick} />
       )}
 
       <div className="cs_live" aria-live="polite" ref={liveRegionRef} />

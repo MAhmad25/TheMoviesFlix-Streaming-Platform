@@ -109,7 +109,6 @@ interface CarouselProps extends Omit<
   accessibility?: boolean | CarouselAccessibilityOptions;
   wheelGestures?: boolean | CarouselWheelGesturesOptions;
   plugins?: CarouselPlugin[];
-  setApi?: (api: CarouselApi) => void;
   onReInit?: (api: CarouselApi) => void;
   onSelect?: (api: CarouselApi) => void;
   onScroll?: (api: CarouselApi) => void;
@@ -117,46 +116,18 @@ interface CarouselProps extends Omit<
   children: React.ReactNode;
 }
 
-function Carousel({
-  orientation = "horizontal",
-  loop = false,
-  align = "start",
-  slidesToScroll = 1,
-  containScroll = "trimSnaps",
-  dragFree,
-  startSnap,
-  active = true,
-  draggable,
-  duration,
-  options,
-  autoplay,
-  autoScroll,
-  autoHeight,
-  fade,
-  classNames,
-  accessibility = true,
-  wheelGestures = false,
-  plugins: userPlugins,
-  setApi,
-  onReInit,
-  onSelect,
-  onScroll,
-  light = false,
-  className,
-  children,
-  ...rest
-}: CarouselProps) {
-  const direction = useDirection();
-
-  const reducedMotion = useReducedMotion();
-
+function useCarouselPlugins(
+  { autoplay, autoScroll, autoHeight, fade, classNames, accessibility, wheelGestures, plugins: userPlugins }:
+    Pick<CarouselProps, "autoplay" | "autoScroll" | "autoHeight" | "fade" | "classNames" | "accessibility" | "wheelGestures" | "plugins">,
+  reducedMotion: boolean,
+) {
   const autoplayEnabled = !!autoplay && !reducedMotion;
   const autoScrollEnabled = !!autoScroll;
 
   const warnedMutualExclusive = React.useRef(false);
   React.useEffect(() => {
     if (
-      process.env.NODE_ENV !== "production" &&
+      import.meta.env.DEV &&
       autoplayEnabled &&
       autoScrollEnabled &&
       !warnedMutualExclusive.current
@@ -240,6 +211,163 @@ function Carousel({
     reducedMotion,
   ]);
 
+  return { plugins, autoplayEnabled, autoScrollEnabled, resumeAfterMs };
+}
+
+function useCarouselPlayback(
+  emblaApi: CarouselApi | undefined,
+  autoplayEnabled: boolean,
+  autoScrollEnabled: boolean,
+  resumeAfter: number,
+) {
+  const [autoplayState, setAutoplayState] =
+    React.useState<CarouselAutoplayState | null>(null);
+
+  React.useEffect(() => {
+    if (!emblaApi) return;
+    const autoplayPlugin = emblaApi.plugins().autoplay;
+    const autoScrollPlugin = emblaApi.plugins().autoScroll;
+
+    let resumeTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearResumeTimer = () => {
+      if (resumeTimer !== undefined) {
+        clearTimeout(resumeTimer);
+        resumeTimer = undefined;
+      }
+    };
+    const scheduleResume = (play: () => void) => {
+      if (resumeAfter <= 0) return;
+      clearResumeTimer();
+      resumeTimer = setTimeout(() => {
+        resumeTimer = undefined;
+        play();
+      }, resumeAfter);
+    };
+
+    const player = autoplayPlugin ?? (autoScrollEnabled && !autoplayEnabled ? autoScrollPlugin : undefined);
+    if (!autoplayPlugin) setAutoplayState(null);
+    if (!player) return;
+
+    const pause = () => {
+      player.stop();
+      scheduleResume(() => player.play());
+    };
+    const onInteraction = (
+      _api: CarouselApi,
+      event: { detail: { interaction: string } },
+    ) => {
+      const { interaction } = event.detail;
+      if (interaction === "pointerdown" || interaction === "slidefocus") pause();
+    };
+    const viewport = emblaApi.rootNode();
+    const vertical = emblaApi.internalEngine().options.axis === "y";
+    const onWheel = (event: WheelEvent) => {
+      const along = Math.abs(vertical ? event.deltaY : event.deltaX);
+      const across = Math.abs(vertical ? event.deltaX : event.deltaY);
+      if (along > across && player.isPlaying()) pause();
+    };
+    if (emblaApi.plugins().wheelGestures) {
+      viewport.addEventListener("wheel", onWheel, { passive: true });
+    }
+
+    let visibility: IntersectionObserver | undefined;
+    const onPlay = () => {
+      clearResumeTimer();
+      setAutoplayState((s) => (s ? { ...s, isPlaying: true } : s));
+    };
+    const onStop = () =>
+      setAutoplayState((s) => (s ? { ...s, isPlaying: false } : s));
+    const onTimerSet = () =>
+      setAutoplayState((s) =>
+        s ? { ...s, cycleId: s.cycleId + 1, isPlaying: true } : s,
+      );
+    const resetOnSelect = () => autoplayPlugin?.reset();
+    if (autoplayPlugin) {
+      const rawDelay = autoplayPlugin.options.delay;
+      const initialDelay = typeof rawDelay === "number" ? rawDelay : 4000;
+      setAutoplayState({
+        delay: initialDelay,
+        cycleId: 0,
+        isPlaying: autoplayPlugin.isPlaying(),
+      });
+      emblaApi.on("autoplay:play", onPlay);
+      emblaApi.on("autoplay:stop", onStop);
+      emblaApi.on("autoplay:timerset", onTimerSet);
+      emblaApi.on("autoplay:timerstopped", onStop);
+      emblaApi.on("select", resetOnSelect);
+      if (resumeAfter > 0) emblaApi.on("autoplay:interaction", onInteraction);
+      visibility = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          if (!autoplayPlugin.isPlaying()) autoplayPlugin.play();
+        } else {
+          clearResumeTimer();
+          autoplayPlugin.stop();
+        }
+      });
+      visibility.observe(emblaApi.rootNode());
+    } else {
+      player.play();
+      if (resumeAfter > 0) emblaApi.on("autoscroll:interaction", onInteraction);
+    }
+
+    return () => {
+      clearTimeout(resumeTimer);
+      visibility?.disconnect();
+      viewport.removeEventListener("wheel", onWheel);
+      if (autoplayPlugin) {
+        emblaApi.off("autoplay:play", onPlay);
+        emblaApi.off("autoplay:stop", onStop);
+        emblaApi.off("autoplay:timerset", onTimerSet);
+        emblaApi.off("autoplay:timerstopped", onStop);
+        emblaApi.off("select", resetOnSelect);
+        if (resumeAfter > 0)
+          emblaApi.off("autoplay:interaction", onInteraction);
+      } else if (resumeAfter > 0) {
+        emblaApi.off("autoscroll:interaction", onInteraction);
+      }
+    };
+  }, [emblaApi, autoplayEnabled, autoScrollEnabled, resumeAfter]);
+
+  return autoplayState;
+}
+
+function Carousel({
+  orientation = "horizontal",
+  loop = false,
+  align = "start",
+  slidesToScroll = 1,
+  containScroll = "trimSnaps",
+  dragFree,
+  startSnap,
+  active = true,
+  draggable,
+  duration,
+  options,
+  autoplay,
+  autoScroll,
+  autoHeight,
+  fade,
+  classNames,
+  accessibility = true,
+  wheelGestures = false,
+  plugins: userPlugins,
+  onReInit,
+  onSelect,
+  onScroll,
+  light = false,
+  className,
+  children,
+  ...rest
+}: CarouselProps) {
+  const direction = useDirection();
+
+  const reducedMotion = useReducedMotion();
+
+  const { plugins, autoplayEnabled, autoScrollEnabled, resumeAfterMs } = useCarouselPlugins(
+    { autoplay, autoScroll, autoHeight, fade, classNames, accessibility, wheelGestures, plugins: userPlugins },
+    reducedMotion,
+  );
+
   const emblaOptions = React.useMemo<CarouselOptions>(() => {
     const merged: CarouselOptions = {
       axis: orientation === "vertical" ? "y" : "x",
@@ -274,22 +402,9 @@ function Carousel({
 
   const [viewportRef, emblaApi] = useEmblaCarousel(emblaOptions, plugins);
 
-  const setApiRef = React.useRef(setApi);
-  const onReInitRef = React.useRef(onReInit);
-  const onSelectRef = React.useRef(onSelect);
-  const onScrollRef = React.useRef(onScroll);
-  React.useEffect(() => {
-    setApiRef.current = setApi;
-  });
-  React.useEffect(() => {
-    onReInitRef.current = onReInit;
-  });
-  React.useEffect(() => {
-    onSelectRef.current = onSelect;
-  });
-  React.useEffect(() => {
-    onScrollRef.current = onScroll;
-  });
+  const notifyReInit = React.useEffectEvent((api: CarouselApi) => onReInit?.(api));
+  const notifySelect = React.useEffectEvent((api: CarouselApi) => onSelect?.(api));
+  const notifyProgress = React.useEffectEvent((api: CarouselApi) => onScroll?.(api));
 
   React.useEffect(() => {
     if (!emblaApi || !reducedMotion) return;
@@ -310,9 +425,6 @@ function Carousel({
     canScrollPrev: false,
     canScrollNext: false,
   });
-  const [autoplayState, setAutoplayState] =
-    React.useState<CarouselAutoplayState | null>(null);
-
   const scrollProgressRef = React.useRef(0);
   const scrollListenersRef = React.useRef<Set<() => void>>(new Set());
   const subscribeScrollProgress = React.useCallback((onChange: () => void) => {
@@ -350,20 +462,14 @@ function Carousel({
         canScrollNext: emblaApi.canGoToNext(),
       }));
     };
-    const syncScroll = () => {
-      notifyScroll();
-    };
-    const syncInView = () => {};
 
     syncFull();
-    setApiRef.current?.(emblaApi);
-    onReInitRef.current?.(emblaApi);
 
     const handleReInit = () => {
       const autoplayWasPlaying = emblaApi.plugins().autoplay?.isPlaying();
       const autoScrollWasPlaying = emblaApi.plugins().autoScroll?.isPlaying();
       syncFull();
-      onReInitRef.current?.(emblaApi);
+      notifyReInit(emblaApi);
       if (autoplayEnabled && autoplayWasPlaying)
         emblaApi.plugins().autoplay?.play();
       else if (autoScrollEnabled && autoScrollWasPlaying)
@@ -371,160 +477,27 @@ function Carousel({
     };
     const handleSelect = () => {
       syncSelection();
-      onSelectRef.current?.(emblaApi);
+      notifySelect(emblaApi);
     };
     const handleScroll = () => {
-      syncScroll();
-      onScrollRef.current?.(emblaApi);
+      notifyScroll();
+      notifyProgress(emblaApi);
     };
 
     emblaApi.on("reinit", handleReInit);
     emblaApi.on("select", handleSelect);
     emblaApi.on("scroll", handleScroll);
-    emblaApi.on("slidesinview", syncInView);
     emblaApi.on("slideschanged", syncFull);
-
-    const autoplayPlugin = emblaApi.plugins().autoplay;
-    const autoScrollPlugin = emblaApi.plugins().autoScroll;
-
-    const resumeAfter = resumeAfterMs;
-
-    let resumeTimer: ReturnType<typeof setTimeout> | undefined;
-    const clearResumeTimer = () => {
-      if (resumeTimer !== undefined) {
-        clearTimeout(resumeTimer);
-        resumeTimer = undefined;
-      }
-    };
-    const scheduleResume = (play: () => void) => {
-      if (resumeAfter <= 0) return;
-      clearResumeTimer();
-      resumeTimer = setTimeout(() => {
-        resumeTimer = undefined;
-        play();
-      }, resumeAfter);
-    };
-
-    let cleanupAutoplay: (() => void) | undefined;
-    if (autoplayPlugin) {
-      const rawDelay = autoplayPlugin.options.delay;
-      const initialDelay = typeof rawDelay === "number" ? rawDelay : 4000;
-      setAutoplayState({
-        delay: initialDelay,
-        cycleId: 0,
-        isPlaying: autoplayPlugin.isPlaying(),
-      });
-      const onPlay = () => {
-        clearResumeTimer();
-        setAutoplayState((s) => (s ? { ...s, isPlaying: true } : s));
-      };
-      const onStop = () =>
-        setAutoplayState((s) => (s ? { ...s, isPlaying: false } : s));
-      const onTimerSet = () =>
-        setAutoplayState((s) =>
-          s ? { ...s, cycleId: s.cycleId + 1, isPlaying: true } : s,
-        );
-      const onTimerStopped = () =>
-        setAutoplayState((s) => (s ? { ...s, isPlaying: false } : s));
-      const resetOnSelect = () => autoplayPlugin.reset();
-      const onInteraction = (
-        _api: CarouselApi,
-        event: { detail: { interaction: string } },
-      ) => {
-        if (
-          event.detail.interaction === "pointerdown" ||
-          event.detail.interaction === "slidefocus"
-        ) {
-          autoplayPlugin.stop();
-          scheduleResume(() => emblaApi.plugins().autoplay?.play());
-        }
-      };
-      emblaApi.on("autoplay:play", onPlay);
-      emblaApi.on("autoplay:stop", onStop);
-      emblaApi.on("autoplay:timerset", onTimerSet);
-      emblaApi.on("autoplay:timerstopped", onTimerStopped);
-      emblaApi.on("select", resetOnSelect);
-      if (resumeAfter > 0) emblaApi.on("autoplay:interaction", onInteraction);
-      const visibility = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) {
-          if (!autoplayPlugin.isPlaying()) autoplayPlugin.play();
-        } else {
-          clearResumeTimer();
-          autoplayPlugin.stop();
-        }
-      });
-      visibility.observe(emblaApi.rootNode());
-      cleanupAutoplay = () => {
-        visibility.disconnect();
-        emblaApi.off("autoplay:play", onPlay);
-        emblaApi.off("autoplay:stop", onStop);
-        emblaApi.off("autoplay:timerset", onTimerSet);
-        emblaApi.off("autoplay:timerstopped", onTimerStopped);
-        emblaApi.off("select", resetOnSelect);
-        if (resumeAfter > 0)
-          emblaApi.off("autoplay:interaction", onInteraction);
-      };
-    } else {
-      setAutoplayState(null);
-    }
-
-    let cleanupAutoScroll: (() => void) | undefined;
-    if (autoScrollPlugin && autoScrollEnabled && !autoplayEnabled) {
-      autoScrollPlugin.play();
-      const onInteraction = (
-        _api: CarouselApi,
-        event: { detail: { interaction: string } },
-      ) => {
-        if (
-          event.detail.interaction === "pointerdown" ||
-          event.detail.interaction === "slidefocus"
-        ) {
-          autoScrollPlugin.stop();
-          scheduleResume(() => emblaApi.plugins().autoScroll?.play());
-        }
-      };
-      if (resumeAfter > 0) {
-        emblaApi.on("autoscroll:interaction", onInteraction);
-        cleanupAutoScroll = () =>
-          emblaApi.off("autoscroll:interaction", onInteraction);
-      }
-    }
-
-    let cleanupWheel: (() => void) | undefined;
-    if (
-      emblaApi.plugins().wheelGestures &&
-      (autoplayPlugin || autoScrollPlugin)
-    ) {
-      const viewport = emblaApi.rootNode();
-      const vertical = emblaApi.internalEngine().options.axis === "y";
-      const onWheel = (event: WheelEvent) => {
-        const along = Math.abs(vertical ? event.deltaY : event.deltaX);
-        const across = Math.abs(vertical ? event.deltaX : event.deltaY);
-        if (along <= across) return;
-        if (autoplayPlugin?.isPlaying()) {
-          autoplayPlugin.stop();
-          scheduleResume(() => emblaApi.plugins().autoplay?.play());
-        } else if (autoScrollPlugin?.isPlaying()) {
-          autoScrollPlugin.stop();
-          scheduleResume(() => emblaApi.plugins().autoScroll?.play());
-        }
-      };
-      viewport.addEventListener("wheel", onWheel, { passive: true });
-      cleanupWheel = () => viewport.removeEventListener("wheel", onWheel);
-    }
 
     return () => {
       emblaApi.off("reinit", handleReInit);
       emblaApi.off("select", handleSelect);
       emblaApi.off("scroll", handleScroll);
-      emblaApi.off("slidesinview", syncInView);
       emblaApi.off("slideschanged", syncFull);
-      cleanupAutoplay?.();
-      cleanupAutoScroll?.();
-      cleanupWheel?.();
-      clearResumeTimer();
     };
-  }, [emblaApi, autoplayEnabled, autoScrollEnabled, resumeAfterMs]);
+  }, [emblaApi, autoplayEnabled, autoScrollEnabled]);
+
+  const autoplayState = useCarouselPlayback(emblaApi, autoplayEnabled, autoScrollEnabled, resumeAfterMs);
 
   const scrollPrev = React.useCallback(() => emblaApi?.goToPrev(), [emblaApi]);
   const scrollNext = React.useCallback(() => emblaApi?.goToNext(), [emblaApi]);
@@ -717,7 +690,37 @@ function CarouselThumbs({
 }: CarouselThumbsProps) {
   const { selectedIndex, scrollTo, light: ctxLight } = useCarousel();
   const light = lightProp ?? ctxLight;
-  const [api, setApi] = React.useState<CarouselApi>();
+  const vertical = orientation === "vertical";
+
+  const context = React.useMemo<CarouselThumbsContextValue>(
+    () => ({ selectedIndex, select: scrollTo, light }),
+    [selectedIndex, scrollTo, light],
+  );
+
+  return (
+    <CarouselThumbsContext.Provider value={context}>
+      <Carousel
+        orientation={orientation}
+        align="start"
+        containScroll="keepSnaps"
+        options={CAROUSEL_THUMB_OPTIONS}
+        light={light}
+        role="group"
+        aria-roledescription={undefined}
+        aria-label="Choose slide to display"
+        data-slot="carousel-thumbs"
+        className={cn(vertical ? "shrink-0" : "w-full", className)}
+        {...rest}
+      >
+        <ThumbTrack>{children}</ThumbTrack>
+      </Carousel>
+    </CarouselThumbsContext.Provider>
+  );
+}
+
+function ThumbTrack({ children }: { children: React.ReactNode }) {
+  const { api, orientation } = useCarousel();
+  const { selectedIndex, light } = useCarouselThumbs();
   const [box, setBox] = React.useState<CarouselThumbBox | null>(null);
   const vertical = orientation === "vertical";
 
@@ -742,7 +745,7 @@ function CarouselThumbs({
     const observer = new ResizeObserver(measure);
     observer.observe(thumb);
     return () => observer.disconnect();
-  });
+  }, [api, selectedIndex]);
 
   React.useEffect(() => {
     const thumb = api?.slideNodes()[selectedIndex];
@@ -756,61 +759,39 @@ function CarouselThumbs({
     if (!visible) api?.goTo(selectedIndex);
   }, [api, selectedIndex, vertical]);
 
-  const context = React.useMemo<CarouselThumbsContextValue>(
-    () => ({ selectedIndex, select: scrollTo, light }),
-    [selectedIndex, scrollTo, light],
-  );
-
   return (
-    <CarouselThumbsContext.Provider value={context}>
-      <Carousel
-        orientation={orientation}
-        align="start"
-        containScroll="keepSnaps"
-        options={CAROUSEL_THUMB_OPTIONS}
-        setApi={setApi}
-        light={light}
-        role="group"
-        aria-roledescription={undefined}
-        aria-label="Choose slide to display"
-        data-slot="carousel-thumbs"
-        className={cn(vertical ? "shrink-0" : "w-full", className)}
-        {...rest}
-      >
-        <CarouselContent
-          viewportProps={{
-            className: cn(
-              "-m-0.5 p-0.5",
-              vertical && "h-[calc(100%+(--spacing(1)))]",
-            ),
-          }}
-          className={cn("gap-2", vertical ? "mt-0" : "ms-0")}
-        >
-          {React.Children.map(children, (child, index) => (
-            <CarouselThumbIndexContext.Provider value={index}>
-              {child}
-            </CarouselThumbIndexContext.Provider>
-          ))}
+    <CarouselContent
+      viewportProps={{
+        className: cn(
+          "-m-0.5 p-0.5",
+          vertical && "h-[calc(100%+(--spacing(1)))]",
+        ),
+      }}
+      className={cn("gap-2", vertical ? "mt-0" : "ms-0")}
+    >
+      {React.Children.map(children, (child, index) => (
+        <CarouselThumbIndexContext.Provider value={index}>
+          {child}
+        </CarouselThumbIndexContext.Provider>
+      ))}
 
-          {box ? (
-            <span
-              aria-hidden="true"
-              data-slot="carousel-thumbs-indicator"
-              className={cn(
-                "pointer-events-none absolute top-0 left-0 rounded-lg border",
-                light ? "border-white" : "border-border-inverse",
-                "motion-safe:transition-[translate,width,height] motion-safe:duration-250",
-              )}
-              style={{
-                translate: `${box.x}px ${box.y}px`,
-                width: box.width,
-                height: box.height,
-              }}
-            />
-          ) : null}
-        </CarouselContent>
-      </Carousel>
-    </CarouselThumbsContext.Provider>
+      {box ? (
+        <span
+          aria-hidden="true"
+          data-slot="carousel-thumbs-indicator"
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 rounded-lg border",
+            light ? "border-white" : "border-border-inverse",
+            "motion-safe:transition-[translate,width,height] motion-safe:duration-250",
+          )}
+          style={{
+            translate: `${box.x}px ${box.y}px`,
+            width: box.width,
+            height: box.height,
+          }}
+        />
+      ) : null}
+    </CarouselContent>
   );
 }
 
@@ -1045,13 +1026,13 @@ function CarouselPagination({
       )}
       {...rest}
     >
-      {scrollSnaps.map((_, index) => {
+      {scrollSnaps.map((snap, index) => {
         const isActive = index === selectedIndex;
         const renderAutoplay =
           isActive && autoplay !== null && autoplay.isPlaying && !reducedMotion;
         return (
           <button
-            key={index}
+            key={snap}
             type="button"
             aria-current={isActive ? "true" : undefined}
             aria-label={`Go to slide ${index + 1}`}
@@ -1155,6 +1136,76 @@ const CAROUSEL_PROGRESS_CIRCULAR_RADIUS =
 const CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE =
   2 * Math.PI * CAROUSEL_PROGRESS_CIRCULAR_RADIUS;
 
+type ProgressIndicatorProps = CarouselProgressProps & {
+  autoplay: CarouselAutoplayState | null;
+  scrollProgress: number;
+  resolvedSource: "autoplay" | "scroll";
+};
+
+function CircularProgress({
+  autoplay,
+  scrollProgress,
+  resolvedSource,
+  light,
+  className,
+  ...rest
+}: ProgressIndicatorProps) {
+  const center = CAROUSEL_PROGRESS_CIRCULAR_VIEWBOX / 2;
+  const offset =
+    CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE * (1 - scrollProgress);
+  return (
+    <div
+      data-slot="carousel-progress"
+      data-variant="circular"
+      data-source={resolvedSource}
+      data-light={light || undefined}
+      className={cn("relative size-10", className)}
+      {...rest}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${CAROUSEL_PROGRESS_CIRCULAR_VIEWBOX} ${CAROUSEL_PROGRESS_CIRCULAR_VIEWBOX}`}
+        className="size-full -rotate-90 overflow-visible"
+      >
+        <circle
+          data-slot="carousel-progress-track"
+          cx={center}
+          cy={center}
+          r={CAROUSEL_PROGRESS_CIRCULAR_RADIUS}
+          fill="none"
+          strokeWidth={CAROUSEL_PROGRESS_CIRCULAR_THICKNESS}
+          className={light ? "stroke-white/25" : "stroke-border-strong"}
+        />
+        {autoplay ? (
+          <CarouselAutoplayCircularIndicator
+            key={autoplay.cycleId}
+            delay={autoplay.delay}
+            isPlaying={autoplay.isPlaying}
+            light={light}
+            center={center}
+            radius={CAROUSEL_PROGRESS_CIRCULAR_RADIUS}
+            circumference={CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE}
+            thickness={CAROUSEL_PROGRESS_CIRCULAR_THICKNESS}
+          />
+        ) : (
+          <circle
+            data-slot="carousel-progress-indicator"
+            cx={center}
+            cy={center}
+            r={CAROUSEL_PROGRESS_CIRCULAR_RADIUS}
+            fill="none"
+            strokeWidth={CAROUSEL_PROGRESS_CIRCULAR_THICKNESS}
+            strokeLinecap="round"
+            strokeDasharray={CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE}
+            strokeDashoffset={offset}
+            className={light ? "stroke-white" : "stroke-primary"}
+          />
+        )}
+      </svg>
+    </div>
+  );
+}
+
 function CarouselProgress({
   source = "auto",
   variant = "bar",
@@ -1176,72 +1227,33 @@ function CarouselProgress({
     getScrollProgress,
   );
   const light = lightProp ?? ctxLight;
-  const resolvedSource =
-    source === "auto"
-      ? autoplay && autoplay.isPlaying
-        ? "autoplay"
-        : "scroll"
-      : source;
-  const showAutoplay =
-    resolvedSource === "autoplay" && autoplay !== null && !reducedMotion;
+  const automatic = autoplay?.isPlaying ? "autoplay" : "scroll";
+  const resolvedSource = source === "auto" ? automatic : source;
+  const progressTimer = resolvedSource === "autoplay" && !reducedMotion ? autoplay : null;
 
-  if (variant === "circular") {
-    const center = CAROUSEL_PROGRESS_CIRCULAR_VIEWBOX / 2;
-    const offset =
-      CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE * (1 - scrollProgress);
-    return (
-      <div
-        data-slot="carousel-progress"
-        data-variant="circular"
-        data-source={resolvedSource}
-        data-light={light || undefined}
-        className={cn("relative size-10", className)}
-        {...rest}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${CAROUSEL_PROGRESS_CIRCULAR_VIEWBOX} ${CAROUSEL_PROGRESS_CIRCULAR_VIEWBOX}`}
-          className="size-full -rotate-90 overflow-visible"
-        >
-          <circle
-            data-slot="carousel-progress-track"
-            cx={center}
-            cy={center}
-            r={CAROUSEL_PROGRESS_CIRCULAR_RADIUS}
-            fill="none"
-            strokeWidth={CAROUSEL_PROGRESS_CIRCULAR_THICKNESS}
-            className={light ? "stroke-white/25" : "stroke-border-strong"}
-          />
-          {showAutoplay && autoplay ? (
-            <CarouselAutoplayCircularIndicator
-              key={autoplay.cycleId}
-              delay={autoplay.delay}
-              isPlaying={autoplay.isPlaying}
-              light={light}
-              center={center}
-              radius={CAROUSEL_PROGRESS_CIRCULAR_RADIUS}
-              circumference={CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE}
-              thickness={CAROUSEL_PROGRESS_CIRCULAR_THICKNESS}
-            />
-          ) : (
-            <circle
-              data-slot="carousel-progress-indicator"
-              cx={center}
-              cy={center}
-              r={CAROUSEL_PROGRESS_CIRCULAR_RADIUS}
-              fill="none"
-              strokeWidth={CAROUSEL_PROGRESS_CIRCULAR_THICKNESS}
-              strokeLinecap="round"
-              strokeDasharray={CAROUSEL_PROGRESS_CIRCULAR_CIRCUMFERENCE}
-              strokeDashoffset={offset}
-              className={light ? "stroke-white" : "stroke-primary"}
-            />
-          )}
-        </svg>
-      </div>
-    );
-  }
+  const Indicator = variant === "circular" ? CircularProgress : ProgressBar;
+  return (
+    <Indicator
+      autoplay={progressTimer}
+      scrollProgress={scrollProgress}
+      resolvedSource={resolvedSource}
+      orientation={variant === "bar" ? orientation : undefined}
+      light={light}
+      className={className}
+      {...rest}
+    />
+  );
+}
 
+function ProgressBar({
+  autoplay: progressTimer,
+  scrollProgress,
+  resolvedSource,
+  orientation,
+  light,
+  className,
+  ...rest
+}: ProgressIndicatorProps) {
   const isHorizontal = orientation === "horizontal";
   return (
     <div
@@ -1258,11 +1270,11 @@ function CarouselProgress({
       )}
       {...rest}
     >
-      {showAutoplay && autoplay ? (
+      {progressTimer ? (
         <CarouselAutoplayIndicator
-          key={autoplay.cycleId}
-          delay={autoplay.delay}
-          isPlaying={autoplay.isPlaying}
+          key={progressTimer.cycleId}
+          delay={progressTimer.delay}
+          isPlaying={progressTimer.isPlaying}
           light={light}
           orientation={orientation}
         />

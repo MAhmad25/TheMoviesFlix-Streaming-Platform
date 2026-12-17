@@ -5,16 +5,19 @@ import Slider from "./Slider";
 const HomeSections = ({ url, sectionName, loadKey }) => {
       const [data, setData] = useState([]);
       useEffect(() => {
+            const controller = new AbortController();
             (async () => {
                   try {
-                        const { data } = await api.get(url);
+                        const { data } = await api.get(url, { signal: controller.signal });
+                        if (controller.signal.aborted) return;
                         setData(data.results);
                   } catch (error) {
-                        console.log(error.message);
+                        if (!controller.signal.aborted) console.log(error.message);
                   } finally {
-                        if (loadKey) completeHomeLoad(loadKey);
+                        if (loadKey && !controller.signal.aborted) completeHomeLoad(loadKey);
                   }
             })();
+            return () => controller.abort();
       }, [url, loadKey]);
 
       return (
