@@ -186,19 +186,20 @@ function drawSvg(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, color: strin
   let entry = svgCache.get(svg)
   if (!entry || entry.key !== key) {
     const clone = svg.cloneNode(true) as SVGSVGElement
-    const styles = [svg, ...svg.querySelectorAll<SVGElement>('*')].map((original) => {
-      const { fill, stroke } = getComputedStyle(original)
-      return `${original.style.cssText}fill:${fill};stroke:${stroke};animation:none`
-    })
-    styles[0] += `;color:${color}`
+    const originals = [svg, ...svg.querySelectorAll('*')]
     const clones = [clone, ...clone.querySelectorAll('*')]
-    clones.forEach((target, i) => {
+    originals.forEach((original, i) => {
+      const style = getComputedStyle(original)
+      const target = clones[i] as SVGElement
       target.removeAttribute('class')
-      target.setAttribute('style', styles[i])
+      target.style.fill = style.fill
+      target.style.stroke = style.stroke
+      target.style.animation = 'none'
     })
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     clone.setAttribute('width', String(box.w))
     clone.setAttribute('height', String(box.h))
+    clone.style.color = color
     const image = new Image()
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
     entry = { key, image }
@@ -485,7 +486,7 @@ function drawText(
   lang: string | undefined,
   isVisible: (rect: DOMRect) => boolean,
   range: Range,
-) {
+): DOMRect[] | undefined {
   const raw = node.textContent ?? ''
   let text = raw.replace(/\s+/g, ' ').trim()
   if (!text) return
@@ -531,6 +532,7 @@ function drawText(
     const baseline = rect.top - originY + (rect.height - (ascent + descent)) / 2 + ascent
     ctx.fillText(line, rect.left - originX + lead, baseline)
   })
+  return lines
 }
 
 let scratch: HTMLCanvasElement | undefined
@@ -707,8 +709,9 @@ export type DomSnapshotOptions = {
    * Filled in by the walk, for a caller that wants to know whether its picture survives a scroll:
    * `pinned` gets every fixed or sticky element met, `touched` says one of them reaches the region,
    * and `loose` that something painted may move by itself (an animation, an inline transform, a fixed background).
+   * `text` says that a line of text was painted inside `within` (a viewport rectangle).
    */
-  found?: { pinned: Element[]; touched: boolean; loose: boolean }
+  found?: { pinned: Element[]; touched: boolean; loose: boolean; text?: boolean; within?: { left: number; top: number; right: number; bottom: number } }
 }
 
 /**
@@ -762,6 +765,21 @@ function localeOf(lang: string) {
   locale = { of: lang, is }
   return is
 }
+
+/** A line of text counts as inside a rectangle from this many px of it, each way. */
+const TEXT_IN = 4
+
+/** Whether a line of the page's text lies behind `host` (its own is left out). A walk of what is under it: ask when it has come to rest. */
+export function textBehind(host: Element) {
+  const ctx = (probe ??= document.createElement('canvas')).getContext('2d')
+  if (!ctx) return false
+  probe.width = probe.height = 1
+  const r = host.getBoundingClientRect()
+  const found = { pinned: [] as Element[], touched: false, loose: false, text: false, within: r }
+  drawDom(ctx, document.body, { origin: r, region: r, skip: (el) => el === host || el.hasAttribute('data-glass-skip'), found })
+  return found.text
+}
+let probe: HTMLCanvasElement | undefined
 
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
   const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found } = options
@@ -820,7 +838,9 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
         if (childStyle) walk(node as Element, opacity, false, childStyle, rect)
         else if (node.nodeType === Node.TEXT_NODE) {
           ctx.globalAlpha = opacity
-          drawText(ctx, node as Text, style, originX, originY, lang, intersects, range)
+          const lines = drawText(ctx, node as Text, style, originX, originY, lang, intersects, range)
+          const area = found?.within
+          if (area && !found.text && lines && isVisibleColor(style.color)) found.text = lines.some((l) => Math.min(l.right, area.right) - Math.max(l.left, area.left) > TEXT_IN && Math.min(l.bottom, area.bottom) - Math.max(l.top, area.top) > TEXT_IN)
         }
       }
     }

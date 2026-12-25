@@ -1,3 +1,4 @@
+import { scan } from "react-scan";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
@@ -8,6 +9,10 @@ import AnalyticsTracker from "./analytics/AnalyticsTracker.jsx";
 import { initializeAnalytics } from "./analytics/posthog.js";
 import { dismissSplashWhenReady } from "./utils/initialLoad.js";
 import { setGlassTempo } from "./Components/liquid-glass/engine";
+
+if (import.meta.env.DEV) {
+      scan({ enabled: true });
+}
 
 setGlassTempo("quick");
 initializeAnalytics();

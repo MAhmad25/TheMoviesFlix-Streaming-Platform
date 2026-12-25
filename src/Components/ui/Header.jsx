@@ -17,7 +17,7 @@ import {
 import { HomeAction, IconButton } from "./MediaActionButton";
 import MediaBadge from "./MediaBadge";
 
-const HERO_LIMIT = 10;
+const HERO_LIMIT = 5;
 const AUTOPLAY = { delay: 4500, resumeAfter: 2500 };
 
 function toHeroSlide(item) {
@@ -32,8 +32,7 @@ function toHeroSlide(item) {
             year,
             mediaType,
             rating: item.vote_average,
-            overview: item.overview || "",
-            src: artwork ? `https://image.tmdb.org/t/p/w1280${artwork}` : "/noImage.jpg",
+            src: artwork ? `https://image.tmdb.org/t/p/w780${artwork}` : "/noImage.jpg",
             srcSet: artwork ? `https://image.tmdb.org/t/p/w780${artwork} 780w, https://image.tmdb.org/t/p/w1280${artwork} 1280w` : undefined,
             alt: `${title} backdrop`,
             label: "Trending today",
@@ -80,9 +79,9 @@ const Header = () => {
             return (
                   <header className="relative w-full pt-4 sm:pt-6 pb-6 overflow-hidden select-none bg-[#120403]">
                         <div className="relative w-full flex items-center justify-center gap-3 sm:gap-5 md:gap-6 px-2 sm:px-4">
-                              <div className="hidden sm:block shrink-0 w-[14%] sm:w-[16%] md:w-[18%] h-[48vh] sm:h-[56vh] md:h-[64vh] max-h-[660px] rounded-2xl sm:rounded-3xl bg-white/[0.04] opacity-50 overflow-hidden" />
+                              <div className="hidden sm:block shrink-0 w-[14%] sm:w-[16%] md:w-[18%] h-[38vh] sm:h-[42vh] md:h-[44vh] max-h-[460px] rounded-2xl sm:rounded-3xl bg-white/[0.04] opacity-50 overflow-hidden" />
 
-                              <div className="w-[84%] sm:w-[76%] md:w-2/3 h-[52vh] sm:h-[60vh] md:h-[65vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl bg-white/[0.07] overflow-hidden flex flex-col justify-end p-6 sm:p-10">
+                              <div className="w-[84%] sm:w-[76%] md:w-2/3 h-[42vh] sm:h-[46vh] md:h-[48vh] min-h-[320px] sm:min-h-[360px] max-h-[500px] rounded-2xl sm:rounded-3xl bg-white/[0.07] overflow-hidden flex flex-col justify-end p-6 sm:p-10">
                                     <div className="flex flex-col gap-4 max-w-xl">
                                           <div className="h-6 w-32 rounded-full bg-white/10" />
                                           <div className="h-10 sm:h-14 w-3/4 rounded-xl bg-white/15" />
@@ -98,7 +97,7 @@ const Header = () => {
                                     </div>
                               </div>
 
-                              <div className="hidden sm:block shrink-0 w-[14%] sm:w-[16%] md:w-[18%] h-[48vh] sm:h-[56vh] md:h-[64vh] max-h-[660px] rounded-2xl sm:rounded-3xl bg-white/[0.04] opacity-50 overflow-hidden" />
+                              <div className="hidden sm:block shrink-0 w-[14%] sm:w-[16%] md:w-[18%] h-[38vh] sm:h-[42vh] md:h-[44vh] max-h-[460px] rounded-2xl sm:rounded-3xl bg-white/[0.04] opacity-50 overflow-hidden" />
                         </div>
                   </header>
             );
@@ -137,7 +136,7 @@ const Header = () => {
                                                 className="ps-3 sm:ps-5 md:ps-6 basis-[84%] sm:basis-[76%] md:basis-2/3 [contain:paint]"
                                           >
                                                 <div
-                                                      className="relative w-full h-[52vh] sm:h-[60vh] md:h-[65vh] min-h-[440px] max-h-[700px] rounded-2xl sm:rounded-3xl overflow-hidden select-none bg-[#140403]"
+                                                      className="relative w-full h-[42vh] sm:h-[46vh] md:h-[48vh] min-h-[320px] sm:min-h-[360px] max-h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden select-none bg-[#140403]"
                                                 >
                                                       <img
                                                             {...artworkProps}
@@ -192,13 +191,6 @@ const Header = () => {
                                                                   <span className="text-white/40">·</span>
                                                                   <MediaBadge type={slide.mediaType} />
                                                             </div>
-
-                                                            {/* Overview Synopsis */}
-                                                            {slide.overview && (
-                                                                  <p className="text-xs sm:text-sm text-white/75 line-clamp-2 sm:line-clamp-3 max-w-2xl leading-relaxed drop-shadow">
-                                                                        {slide.overview}
-                                                                  </p>
-                                                            )}
 
                                                             {/* Action Buttons */}
                                                             <div className="flex flex-wrap items-center gap-3 pt-1 pointer-events-auto">
