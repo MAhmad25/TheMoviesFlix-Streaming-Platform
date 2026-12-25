@@ -126,7 +126,7 @@ function CarouselNavigation({ className }) {
       if (maxIndex === 0) return null;
 
       const buttonClass =
-            "pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-[#300b07]/85 text-white shadow-lg backdrop-blur transition hover:bg-[#4a120c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-30";
+            "pointer-events-auto grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-transparent text-white transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-30";
 
       return (
             <div className={cn("pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-between px-1 sm:px-2", className)}>

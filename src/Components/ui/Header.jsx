@@ -14,7 +14,7 @@ import {
       CarouselPagination,
       useCarousel,
 } from "./carousel";
-import { HomeAction, IconButton } from "./MediaActionButton";
+import { HomeAction } from "./MediaActionButton";
 import MediaBadge from "./MediaBadge";
 
 const HERO_LIMIT = 5;
@@ -117,12 +117,26 @@ const Header = () => {
                         <CarouselPrev
                               position="none"
                               className="absolute left-2 sm:left-4 md:left-6 lg:left-8 top-1/2 -translate-y-1/2 z-30 pointer-events-auto"
-                              render={<IconButton><BackIcon className="size-7" /></IconButton>}
+                              render={
+                                    <button
+                                          type="button"
+                                          className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-transparent text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 active:scale-95"
+                                    >
+                                          <BackIcon className="size-7" />
+                                    </button>
+                              }
                         />
                         <CarouselNext
                               position="none"
                               className="absolute right-2 sm:right-4 md:right-6 lg:right-8 top-1/2 -translate-y-1/2 z-30 pointer-events-auto"
-                              render={<IconButton><NextIcon className="size-7" /></IconButton>}
+                              render={
+                                    <button
+                                          type="button"
+                                          className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-transparent text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 active:scale-95"
+                                    >
+                                          <NextIcon className="size-7" />
+                                    </button>
+                              }
                         />
 
                         {/* Carousel Track with Centered Active Card & Borderless Peeking Neighbor Cards */}

@@ -164,7 +164,7 @@ export function PerspectiveCarousel({ items, activeIndex, defaultActiveIndex = 0
                   {/* Control capsule cleanly positioned below the cards */}
                   {showControls && (
                         <div className={cn("absolute inset-x-4 bottom-2 z-20 mx-auto flex w-fit items-center justify-center gap-3 rounded-full border border-white/15 bg-[#140605]/85 px-3 py-1.5 text-white shadow-xl backdrop-blur-md", controlsClassName)}>
-                              <button type="button" aria-label="Show previous slide" disabled={isPreviousDisabled} className="inline-flex size-7 items-center justify-center rounded-full transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer" onClick={() => selectSlide(currentIndex - 1)}>
+                              <button type="button" aria-label="Show previous slide" disabled={isPreviousDisabled} className="inline-flex size-7 items-center justify-center rounded-full bg-transparent transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer" onClick={() => selectSlide(currentIndex - 1)}>
                                     <BackIcon className="size-6" />
                               </button>
 
@@ -176,7 +176,7 @@ export function PerspectiveCarousel({ items, activeIndex, defaultActiveIndex = 0
                                     </div>
                               )}
 
-                              <button type="button" aria-label="Show next slide" disabled={isNextDisabled} className="inline-flex size-7 items-center justify-center rounded-full transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer" onClick={() => selectSlide(currentIndex + 1)}>
+                              <button type="button" aria-label="Show next slide" disabled={isNextDisabled} className="inline-flex size-7 items-center justify-center rounded-full bg-transparent transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer" onClick={() => selectSlide(currentIndex + 1)}>
                                     <NextIcon className="size-6" />
                               </button>
                         </div>

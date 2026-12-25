@@ -255,17 +255,17 @@ body::-webkit-scrollbar {
       width: 40px;
       height: 40px;
       place-items: center;
-      border: 1px solid rgb(255 255 255 / 24%);
+      border: none;
       border-radius: 50%;
-      background: rgb(20 5 3 / 68%);
+      background: transparent;
       color: #fff;
       cursor: pointer;
-      transition: background-color 160ms ease, color 160ms ease;
+      transition: transform 160ms ease, opacity 160ms ease;
 }
 
 .sliced-hero__arrows button:hover {
-      background: #ff7949;
-      color: #300b07;
+      transform: scale(1.05);
+      opacity: 0.85;
 }
 
 .season-carousel {

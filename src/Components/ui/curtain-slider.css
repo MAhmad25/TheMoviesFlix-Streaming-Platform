@@ -321,8 +321,8 @@
   height: 40px;
   flex: 0 0 auto;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: var(--cs-circle);
+  border: none;
+  background: transparent;
   color: var(--cs-fg);
   cursor: pointer;
   /* Press/hover feedback tweens transform only; keep it on the compositor
@@ -331,9 +331,7 @@
 }
 
 .cs_arrow:hover {
-  background: var(--cs-circle-hover);
-  border-color: transparent;
-  color: #300b07;
+  opacity: 0.85;
 }
 
 .cs_arrow:focus-visible {

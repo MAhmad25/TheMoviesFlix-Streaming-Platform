@@ -166,11 +166,13 @@ const SEARCH = {
 const FLOW_FADE = 'linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)'
 const FLOW_MASK: CSSProperties = { maskImage: FLOW_FADE, WebkitMaskImage: FLOW_FADE }
 
-const ARRIVE_CSS = `
+const SEARCH_CSS = `
 @keyframes glass-search-in{from{opacity:0;scale:var(--glass-search-from,1.1);filter:blur(4px)}}
 [data-glass-arrive]{animation:glass-search-in var(--glass-search-ms,149ms) cubic-bezier(.2,.9,.3,1.12)}
 @keyframes glass-search-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){[data-glass-arrive]{animation:glass-search-fade .15s ease-out}}
+[data-glass-host][data-glass-off]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+[data-glass-host]:not([data-glass-off]) [data-glass-search-bar]{display:none}
 `
 
 // The field's own glass, under yours: Button's glass with a frosted face that takes only a
@@ -698,6 +700,10 @@ export function GlassSearch(props: GlassSearchProps) {
   const { controller, query, chosen, active, pick, type, rows, chips, loading, open, select } = useSearchQuery(props)
   const top = rows[0]
   const { host, clip, body, setFocused, setHovered, droplets, apart, room, focus, melting, leaving } = useSearchLayout(layers, layersAfter, active, open, time)
+  const [glassOff, setGlassOff] = useState(false)
+  useEffect(() => {
+    setGlassOff(!getGlassEngine())
+  }, [])
 
   // A press on the field's own glass (not on a button or a result) goes to the text.
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -723,20 +729,25 @@ export function GlassSearch(props: GlassSearchProps) {
       style={arrive ? ({ '--glass-search-from': SEARCH.arriveScale, '--glass-search-ms': `${SEARCH.arriveMs}ms` } as CSSProperties) : undefined}
       className={`relative h-12 w-80 max-w-full ${open || leaving ? 'z-20' : ''} ${className}`}
     >
-      {arrive && (
-        <style href="liquid-glass-search" precedence="default">
-          {ARRIVE_CSS}
-        </style>
-      )}
+      <style href="liquid-glass-search" precedence="default">
+        {SEARCH_CSS}
+      </style>
       <div
         ref={host}
         data-glass-host=""
+        data-glass-off={glassOff ? '' : undefined}
         data-state={open ? 'open' : 'closed'}
         onPointerDown={onPointerDown}
         className={`group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback[material]}`}
       >
         {/* The glass layer must be the host's first child. It is shaded for the field's height, however far it has opened. */}
         <GlassLayer material={material} tint={tint} blur={blur} swell={false} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
+        <div
+          aria-hidden
+          data-glass-search-bar=""
+          className={`pointer-events-none absolute inset-y-0 left-0 rounded-[inherit] transition-[right] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${fallback[material]}`}
+          style={{ right: apart ? room : 0, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}
+        />
         <div ref={clip} className="absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]">
           <div className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
             <SearchIcon className="size-5 shrink-0 opacity-80" />

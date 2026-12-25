@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Dialog } from "radix-ui";
 import { ClockIcon, MovieIcon, PeopleIcon, SearchIcon, StarIcon, TvIcon } from "../icons";
 import { play } from "cuelume";
-import { GlassCloseButton, IconButton } from "./MediaActionButton";
+import { GlassCloseButton } from "./MediaActionButton";
+import { GlassLayer } from "../liquid-glass/glass-layer";
 import { GlassSearch } from "../liquid-glass/glass-search";
 import api from "../../utils/axios";
 import { artworkProps } from "../../utils/artwork";
@@ -89,7 +90,7 @@ function SearchPanel({ close }) {
                         <GlassSearch
                               label="Search movies, TV shows and people"
                               placeholder="Movies, TV shows, people"
-                              className="min-w-0 flex-1 [&>[data-glass-host]]:bg-[#46160f]"
+                              className="min-w-0 flex-1 [&>[data-glass-host]]:bg-[#46160f] [&_[data-glass-search-bar]]:border [&_[data-glass-search-bar]]:border-white/15 [&_[data-glass-search-bar]]:bg-[#46160f] [&_[data-glass-drop]_[data-glass-fallback]]:bg-[#46160f]"
                               material="tinted"
                               arrive
                               layersAfter={600}
@@ -140,9 +141,15 @@ export default function DiscoverSearch() {
       return (
             <Dialog.Root open={open} onOpenChange={setOpen}>
                   <Dialog.Trigger asChild>
-                        <IconButton aria-label="Search">
+                        <button
+                              type="button"
+                              aria-label="Search"
+                              data-glass-host=""
+                              className="relative isolate inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset outline-none select-none transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#3291FF] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 dark:hover:bg-neutral-900/85 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+                        >
+                              <GlassLayer surface="hybrid" floating />
                               <SearchIcon className="size-6" />
-                        </IconButton>
+                        </button>
                   </Dialog.Trigger>
                   <Dialog.Portal>
                         <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm" />
