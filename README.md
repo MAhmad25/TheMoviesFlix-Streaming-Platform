@@ -5,6 +5,17 @@
 
 <img src="https://i.ibb.co/DDQwDCfX/533shots-so.png" alt="533shots so" border="0">
 
+
+
+https://github.com/user-attachments/assets/1b2846a6-665d-4ee4-85a2-2e22ceec40be
+
+
+
+<!-- https://github.com/user-attachments/assets/9ae0f52b-163f-49d0-8cd0-431097de8334 -->
+
+
+
+
 **MoviesFlixWeb** is a purpose-built **streaming platform** for movie and TV lovers  not a shallow UI clone but a working, modern product with **first-class UX**, **powerful search**, and an **integrated playback experience** .
 
 ## [MoviesFlix for Android – latest release](https://github.com/MAhmad25/TheMoviesFlix-Streaming-Platform/releases/latest)
